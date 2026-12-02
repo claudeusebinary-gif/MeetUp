@@ -3,172 +3,248 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Meetup – live location for two</title>
+<meta name="theme-color" content="#0f1c24">
+<title>Meetup – find each other fast</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
   :root{
-    --ink:#14212b; --paper:#f6f7f4; --mist:#e6ebe7; --sea:#1b7f79; --coral:#e5484d; --amber:#f2a900;
-    --line:#cfd8d2; --muted:#5b6b73;
+    --bg:#eef3f4; --surface:#fff; --ink:#0f1c24; --muted:#5d6e78; --line:#d5dfe3;
+    --go:#1f6feb; --wait:#d6336c; --meet:#f5b301; --ok:#12a150; --warn:#b45309; --warnbg:#fff4d6;
     font-family:"Familjen Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
   }
   *{box-sizing:border-box}
-  html,body{height:100%;margin:0;background:var(--paper);color:var(--ink)}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink)}
   button,input{font:inherit;color:inherit}
   button{cursor:pointer}
-  :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  :focus-visible{outline:3px solid var(--meet);outline-offset:2px}
   .hidden{display:none!important}
+  .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  svg{display:block}
 
-  /* ---------- join screen ---------- */
-  #join{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
-  .join-card{width:100%;max-width:420px}
-  .join-card h1{font-size:2.4rem;line-height:1.05;margin:0 0 8px;letter-spacing:-.02em}
-  .join-card p{color:var(--muted);margin:0 0 24px;font-size:1.05rem}
-  label{display:block;font-weight:600;margin:16px 0 6px}
-  input[type=text]{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:1.05rem}
-  input[type=text]:focus{border-color:var(--sea);outline:none}
-  .seg{display:grid;gap:0;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff}
-  .seg.two{grid-template-columns:1fr 1fr}
-  .seg.three{grid-template-columns:1fr 1fr 1fr}
-  .seg button{border:0;background:transparent;padding:11px 8px;font-weight:600}
-  .seg button+button{border-left:2px solid var(--ink)}
-  .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:10px;border:2px solid var(--ink);background:#fff;font-weight:600}
-  .btn.primary{background:var(--sea);border-color:var(--sea);color:#fff}
-  .btn.small{padding:9px 12px;font-size:.92rem}
-  .btn[disabled]{opacity:.45;cursor:not-allowed}
-  .btn[aria-pressed=true]{background:var(--amber);border-color:var(--ink)}
-  .row{display:flex;gap:10px;margin-top:20px}
-  .row .btn{flex:1}
-  .or{color:var(--muted);text-align:center;margin:14px 0 0;font-size:.95rem}
-  .warn{background:#fff3cd;border:2px solid var(--amber);border-radius:10px;padding:12px 14px;margin-bottom:18px;font-size:.95rem}
-  .warn code{background:rgba(0,0,0,.07);padding:1px 5px;border-radius:4px}
+  /* ---------- screens ---------- */
+  .screen{min-height:100%;padding:max(20px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+  .wrap{max-width:440px;margin:0 auto}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;margin-bottom:36px}
+  .brand .mark{width:34px;height:34px;border-radius:10px;background:var(--ink);display:flex;align-items:center;justify-content:center}
+  h1{font-size:2.3rem;line-height:1.05;letter-spacing:-.025em;margin:0 0 10px}
+  h2{font-size:1.7rem;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+  .lede{color:var(--muted);font-size:1.05rem;margin:0 0 28px;line-height:1.45}
+
+  .role-card{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:var(--surface);border:2px solid var(--ink);border-radius:18px;padding:18px;margin-bottom:14px}
+  .role-card:active{transform:translateY(1px)}
+  .role-card .ico{flex:none;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#fff}
+  .role-card.go .ico{background:var(--go);border-radius:50%}
+  .role-card.wait .ico{background:var(--wait)}
+  .role-card strong{display:block;font-size:1.3rem;margin-bottom:2px}
+  .role-card span.t{color:var(--muted);font-size:.98rem;line-height:1.35}
+
+  .back{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:6px 0;margin-bottom:22px;font-weight:600;color:var(--muted)}
+  label.f{display:block;font-weight:600;margin:18px 0 6px}
+  input[type=text]{width:100%;padding:13px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:1.05rem}
+  input[type=text]:focus{border-color:var(--ink);outline:none}
+  input.code{font-size:2rem;font-weight:700;letter-spacing:.35em;text-align:center;text-transform:uppercase;padding:14px 10px 14px 24px}
+  .photo-drop{display:flex;align-items:center;justify-content:center;min-height:170px;border:2px dashed #8fa1aa;border-radius:16px;background:#fff;overflow:hidden;cursor:pointer;text-align:center;padding:14px;position:relative}
+  .photo-drop:focus-within{border-color:var(--ink)}
+  .photo-drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .photo-drop .hint{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted)}
+  .photo-drop .hint b{color:var(--ink)}
+  .photo-drop .hint small{max-width:260px;line-height:1.35}
+  .retake{position:absolute;right:10px;bottom:10px;background:rgba(15,28,36,.85);color:#fff;border-radius:999px;padding:6px 12px;font-size:.9rem;font-weight:600}
+  .help{color:var(--muted);font-size:.93rem;margin:6px 0 0}
+  .err{color:#b42318;font-weight:600;min-height:1.3em;margin:14px 0 0}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:12px;border:2px solid var(--ink);background:#fff;font-weight:600}
+  .btn.primary{background:var(--ink);color:#fff}
+  .btn.block{width:100%;margin-top:10px;font-size:1.05rem;padding:15px}
+  .btn.small{padding:9px 12px;font-size:.93rem;border-radius:10px}
+  .btn[disabled]{opacity:.5;cursor:wait}
+  .btn[aria-pressed=true]{background:var(--meet)}
 
   /* ---------- map screen ---------- */
   #app{position:fixed;inset:0}
-  #map{position:absolute;inset:0}
+  #map{position:absolute;inset:0;background:#dfe6e8}
   #map.placing{cursor:crosshair}
-  .panel{
-    position:absolute;left:0;right:0;bottom:0;z-index:1000;background:var(--paper);
-    border-radius:18px 18px 0 0;border-top:2px solid var(--ink);
-    padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));
-    max-width:640px;margin:0 auto;box-shadow:0 -6px 24px rgba(20,33,43,.18);
-    max-height:60vh;overflow:auto;
-  }
-  .headline{font-size:1.25rem;font-weight:700;letter-spacing:-.01em;margin:0 0 4px}
-  .sub{color:var(--muted);margin:0 0 12px;font-size:1rem}
-  .now{margin:0 0 12px;padding:10px 12px;background:var(--mist);border-radius:10px;font-weight:500}
-  .now small{display:block;color:var(--muted);font-weight:400;margin-top:2px}
-  .controls{display:grid;gap:10px}
-  .actions{display:flex;flex-wrap:wrap;gap:8px}
-  .topbar{
-    position:absolute;z-index:1000;top:calc(10px + env(safe-area-inset-top,0px));left:10px;right:10px;
-    display:flex;justify-content:space-between;gap:8px;pointer-events:none;max-width:640px;margin:0 auto;
-  }
+  .topbar{position:absolute;z-index:1000;top:calc(10px + env(safe-area-inset-top,0px));left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none;max-width:560px;margin:0 auto}
   .topbar>*{pointer-events:auto}
-  .chip{background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:7px 14px;font-weight:600;display:flex;align-items:center;gap:8px}
-  .dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
-  .dot.live{background:var(--sea)}
-  details{margin-top:10px}
+  .chip{display:flex;align-items:center;gap:8px;background:var(--surface);border:2px solid var(--ink);border-radius:999px;padding:7px 14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .chip b{letter-spacing:.12em}
+  .rdot{width:12px;height:12px;border-radius:50%}
+  .rdot.go{background:var(--go)} .rdot.wait{background:var(--wait);border-radius:3px}
+  .pill{display:flex;align-items:center;gap:7px;background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-size:.9rem;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .cdot{width:9px;height:9px;border-radius:50%;background:var(--ok)}
+  .pill.off .cdot{background:#e08a00}
+  .banner{position:absolute;z-index:1000;left:10px;right:10px;top:calc(62px + env(safe-area-inset-top,0px));max-width:560px;margin:0 auto;background:var(--warnbg);border:2px solid #e0a100;color:#5b3a00;border-radius:12px;padding:9px 12px;font-weight:500;font-size:.95rem;line-height:1.35}
+  .toast{position:absolute;z-index:1200;left:50%;transform:translateX(-50%);top:calc(120px + env(safe-area-inset-top,0px));background:var(--ink);color:#fff;padding:9px 14px;border-radius:10px;font-weight:500;max-width:90%;text-align:center}
+
+  .sheet{position:absolute;z-index:1000;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:0 -8px 28px rgba(15,28,36,.22);padding:4px 16px calc(14px + env(safe-area-inset-bottom,0px));max-height:68vh;overflow:auto}
+  .handle{display:block;width:100%;background:none;border:0;padding:10px 0 8px}
+  .handle::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto}
+  .headline{font-size:1.45rem;font-weight:700;letter-spacing:-.015em;line-height:1.15;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 12px;line-height:1.35}
+  .sheet.collapsed .more{display:none}
+  .now{margin:0 0 12px;padding:11px 13px;background:#e8f0fe;border-radius:12px;font-weight:500;line-height:1.3}
+  .now b{color:var(--go)}
+  .now.off{background:var(--warnbg)}
+  .place{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--bg);border:0;border-radius:14px;padding:8px;margin:0 0 12px}
+  .place img{width:76px;height:76px;object-fit:cover;border-radius:10px;flex:none;background:var(--line)}
+  .place b{display:block;margin-bottom:2px}
+  .place small{color:var(--muted);line-height:1.3;display:block}
+  .seg{display:grid;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff;margin-bottom:10px}
+  .seg.three{grid-template-columns:1fr 1fr 1fr}
+  .seg button{border:0;background:transparent;padding:10px 6px;font-weight:600}
+  .seg button+button{border-left:2px solid var(--ink)}
+  .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+  .actions{display:flex;flex-wrap:wrap;gap:8px}
+  details{margin-top:12px}
   summary{cursor:pointer;font-weight:600}
-  ol.steps{margin:8px 0 0;padding-left:20px;color:var(--muted)}
-  ol.steps li{margin:4px 0}
-  .toast{position:absolute;z-index:1100;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));background:var(--ink);color:#fff;padding:9px 14px;border-radius:10px;font-weight:500;max-width:90%}
+  ol.steps{margin:8px 0 0;padding-left:22px;color:var(--muted)}
+  ol.steps li{margin:5px 0}
+
+  #lightbox{position:fixed;inset:0;z-index:3000;background:rgba(10,16,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
+  #lightbox img{max-width:100%;max-height:78vh;border-radius:12px}
 
   /* ---------- map pins ---------- */
-  .pin{width:34px;height:34px;border:3px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.4)}
-  .pin.go{border-radius:50%}
-  .pin.wait{border-radius:9px}
-  .pin.me{background:var(--sea)}
-  .pin.them{background:var(--coral)}
-  .pin.meet{background:var(--amber);color:var(--ink);border-radius:4px;transform:rotate(45deg)}
+  .pin{width:36px;height:36px;border:3px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+  .pin.go{background:var(--go);border-radius:50%}
+  .pin.wait{background:var(--wait);border-radius:10px}
+  .pin.me.go{box-shadow:0 0 0 6px rgba(31,111,235,.28),0 2px 8px rgba(0,0,0,.45)}
+  .pin.me.wait{box-shadow:0 0 0 6px rgba(214,51,108,.28),0 2px 8px rgba(0,0,0,.45)}
+  .pin.stale{opacity:.55}
+  .pin.meet{background:var(--meet);color:var(--ink);border-radius:5px;transform:rotate(45deg)}
   .pin.meet span{transform:rotate(-45deg)}
   .leaflet-tooltip{font-family:inherit;font-weight:600}
-  @media (prefers-reduced-motion:no-preference){ .panel{transition:max-height .2s} }
 </style>
 </head>
 <body>
 
-<!-- ================= JOIN SCREEN ================= -->
-<main id="join">
-  <div class="join-card">
-    <h1>Meet up without the "where are you?"</h1>
-    <p>Share your live location with one other person. One goes, one waits. Pick a spot and follow the route.</p>
-
-    <div id="configWarn" class="warn hidden">
-      Add your Firebase settings first: open <code>index.html</code>, find <code>FIREBASE_CONFIG</code> and paste your values.
+<!-- ================= HOME ================= -->
+<main id="home" class="screen">
+  <div class="wrap">
+    <div class="brand">
+      <span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
+      Meetup
     </div>
+    <h1>Find each other without the calls.</h1>
+    <p class="lede">Share live locations, follow the route, and spot the place from a photo.</p>
 
-    <label for="name">Your name</label>
-    <input id="name" type="text" maxlength="20" autocomplete="off" placeholder="e.g. Ana">
-
-    <label>Your role</label>
-    <div class="seg two" id="joinRole">
-      <button type="button" data-role="go" aria-pressed="true">I'll go</button>
-      <button type="button" data-role="wait" aria-pressed="false">I'll wait</button>
-    </div>
-
-    <label for="code">Room code</label>
-    <input id="code" type="text" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="5 letters, from your friend">
-
-    <div class="row">
-      <button class="btn primary" id="createBtn" type="button">Create a room</button>
-      <button class="btn" id="joinBtn" type="button">Join</button>
-    </div>
-    <p class="or">Create a room, then send the invite link to the other person.</p>
+    <button class="role-card go" type="button" data-open="goForm">
+      <span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg></span>
+      <span><strong>I’ll go</strong><span class="t">Enter the room code and follow the route.</span></span>
+    </button>
+    <button class="role-card wait" type="button" data-open="waitForm">
+      <span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>
+      <span><strong>I’ll wait</strong><span class="t">Add a photo of your place, then share the code.</span></span>
+    </button>
   </div>
 </main>
 
-<!-- ================= MAP SCREEN ================= -->
+<!-- ================= I'LL GO ================= -->
+<main id="goForm" class="screen hidden">
+  <div class="wrap">
+    <button class="back" type="button" data-open="home">← Back</button>
+    <h2>Join a room</h2>
+    <p class="lede">Ask the person waiting for their 5-letter code.</p>
+
+    <label class="f" for="goName">Your name</label>
+    <input id="goName" type="text" maxlength="20" autocomplete="off" placeholder="e.g. Ana">
+
+    <label class="f" for="goCode">Room code</label>
+    <input id="goCode" class="code" type="text" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="•••••">
+
+    <p class="err" id="goErr" role="alert"></p>
+    <button class="btn primary block" id="joinBtn" type="button">Join and start</button>
+  </div>
+</main>
+
+<!-- ================= I'LL WAIT ================= -->
+<main id="waitForm" class="screen hidden">
+  <div class="wrap">
+    <button class="back" type="button" data-open="home">← Back</button>
+    <h2>Set up your place</h2>
+    <p class="lede">The person coming to you will see this photo so they can spot the right spot.</p>
+
+    <label class="f" for="waitName">Your name</label>
+    <input id="waitName" type="text" maxlength="20" autocomplete="off" placeholder="e.g. Ben">
+
+    <label class="f" for="photoInput">Photo of your place</label>
+    <label class="photo-drop" id="photoDrop" for="photoInput">
+      <img id="photoPreview" class="hidden" alt="Preview of your place">
+      <span class="hint" id="photoHint">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+        <b>Add a photo</b>
+        <small>Your gate, door or a landmark. Take one now or choose from your gallery.</small>
+      </span>
+      <span class="retake hidden" id="retake">Change photo</span>
+    </label>
+    <input id="photoInput" class="sr-only" type="file" accept="image/*">
+
+    <label class="f" for="note">Short note (optional)</label>
+    <input id="note" type="text" maxlength="80" autocomplete="off" placeholder="e.g. Blue gate next to the sari-sari store">
+
+    <p class="err" id="waitErr" role="alert"></p>
+    <button class="btn primary block" id="createBtn" type="button">Create room</button>
+  </div>
+</main>
+
+<!-- ================= MAP ================= -->
 <div id="app" class="hidden">
   <div id="map"></div>
 
   <div class="topbar">
-    <div class="chip"><span class="dot" id="gpsDot"></span><span id="roomLabel">Room</span></div>
-    <button class="btn small" id="leaveBtn" type="button">Leave</button>
+    <button class="chip" id="roomChip" type="button" aria-label="Copy room code">
+      <span class="rdot" id="roleDot"></span><span>Room <b id="roomCode"></b></span>
+    </button>
+    <span class="pill" id="connPill"><span class="cdot"></span><span id="connText">Live</span></span>
+    <button class="chip" id="leaveBtn" type="button">Leave</button>
   </div>
+  <div id="netBanner" class="banner hidden" role="status"></div>
   <div class="toast hidden" id="toast" role="status"></div>
 
-  <section class="panel" aria-live="polite">
+  <section class="sheet" id="sheet" aria-live="polite">
+    <button class="handle" id="handle" type="button" aria-label="Collapse or expand panel" aria-expanded="true"></button>
     <p class="headline" id="headline">Getting your location…</p>
     <p class="sub" id="sub"></p>
-    <div class="now hidden" id="now"></div>
+    <div class="more">
+      <div class="now hidden" id="now"></div>
 
-    <div class="controls">
-      <div class="seg two" id="roleSeg" aria-label="Your role">
-        <button type="button" data-role="go" aria-pressed="false">I'll go</button>
-        <button type="button" data-role="wait" aria-pressed="false">I'll wait</button>
-      </div>
+      <button class="place hidden" id="placeCard" type="button">
+        <img id="placeImg" alt="Photo of the meeting place">
+        <span><b id="placeTitle"></b><small id="placeNote"></small><small>Tap to enlarge</small></span>
+      </button>
+
       <div class="seg three" id="modeSeg" aria-label="Travel mode">
         <button type="button" data-mode="foot" aria-pressed="true">Walk</button>
         <button type="button" data-mode="bike" aria-pressed="false">Bike</button>
         <button type="button" data-mode="car" aria-pressed="false">Drive</button>
       </div>
+
       <div class="actions">
         <button class="btn small" id="placeBtn" type="button" aria-pressed="false">Set meetup point</button>
-        <button class="btn small" id="clearBtn" type="button">Clear point</button>
+        <button class="btn small hidden" id="clearBtn" type="button">Clear point</button>
         <button class="btn small" id="fitBtn" type="button">Show both</button>
-        <button class="btn small primary" id="inviteBtn" type="button">Copy invite link</button>
+        <button class="btn small primary hidden" id="shareBtn" type="button">Share code</button>
       </div>
-    </div>
 
-    <details id="stepsBox" class="hidden">
-      <summary>All directions</summary>
-      <ol class="steps" id="steps"></ol>
-    </details>
+      <details id="stepsBox" class="hidden">
+        <summary>All directions</summary>
+        <ol class="steps" id="steps"></ol>
+      </details>
+    </div>
   </section>
+</div>
+
+<div id="lightbox" class="hidden" role="dialog" aria-label="Photo of the meeting place">
+  <img id="lbImg" alt="Photo of the meeting place">
+  <button class="btn" id="lbClose" type="button">Close</button>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, set, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, set, get, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-/* =====================================================================
-   1) PASTE YOUR FIREBASE SETTINGS HERE (see README.md, step 1)
-   ===================================================================== */
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAOfmCXoKcBgqMgy6YQ5EMq_vVoX9vt5Mo",
   authDomain: "meetup-761d8.firebaseapp.com",
@@ -177,95 +253,151 @@ const FIREBASE_CONFIG = {
   appId: "1:453664451778:web:a86f926848380ff5c89f5b"
 };
 
-/* Free routing service for testing (OpenStreetMap Germany). No key needed.
-   Profiles: routed-foot, routed-bike, routed-car */
+/* Free routing service for testing. Profiles: routed-foot, routed-bike, routed-car */
 const ROUTE_BASE = "https://routing.openstreetmap.de/";
 
-/* ===================================================================== */
+const db = getDatabase(initializeApp(FIREBASE_CONFIG));
+
+/* ---------- helpers ---------- */
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
   get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
-  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
 };
-
-const configured = !FIREBASE_CONFIG.databaseURL.includes("YOUR_PROJECT");
-if (!configured) $("configWarn").classList.remove("hidden");
-
-let db = null;
-if (configured) db = getDatabase(initializeApp(FIREBASE_CONFIG));
+const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
 /* ---------- state ---------- */
 let uid = store.get("mu_uid");
 if (!uid) { uid = "u" + Math.random().toString(36).slice(2, 10); store.set("mu_uid", uid); }
 
-let name = store.get("mu_name") || "";
-let role = store.get("mu_role") || "go";
-let room = null;
-let mode = "foot";
-let users = {};
-let meetup = null;
-let placing = false;
+let name = "", role = "go", room = null;
+let mode = "foot", users = {}, meetup = null;
+let place = { photo: null, note: "", host: "" };
 let map, meetMarker, routeLine, fallbackLine;
 const markers = {};
+const markerKeys = {};
+let routeInfo = null;            // { latlngs, dist, dur, steps, approx }
 let lastRoute = { from: null, to: null, mode: null, time: 0 };
-let routeToken = 0;
-let routeInfo = null;
-let fitted = false;
-let myPos = null;
-let lastWrite = 0;
-let watchId = null;
-let wakeLock = null;
+let routeToken = 0, routeFailed = false;
+let placing = false, fitted = false;
+let myPos = null, lastWrite = 0, lastSent = null, watchId = null, wakeLock = null;
+let fbConnected = navigator.onLine, netTimer = null, lastSave = 0;
 
-/* ---------- join screen ---------- */
-$("name").value = name;
-setSeg($("joinRole"), "role", role);
+/* ---------- screens ---------- */
+function show(id){ ["home","goForm","waitForm","app"].forEach(s => $(s).classList.toggle("hidden", s !== id)); window.scrollTo(0,0); }
+document.querySelectorAll("[data-open]").forEach(b => b.addEventListener("click", () => show(b.dataset.open)));
 
-$("joinRole").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  role = b.dataset.role; store.set("mu_role", role);
-  setSeg($("joinRole"), "role", role);
-});
-
-function setSeg(seg, attr, value){
-  seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset[attr] === value)));
-}
-
-const urlRoom = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-if (urlRoom) { $("code").value = urlRoom; $("createBtn").classList.remove("primary"); $("joinBtn").classList.add("primary"); }
-
+function setErr(id, msg){ $(id).textContent = msg || ""; }
+function cleanCode(v){ return (v || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
 function newCode(){
   const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let c = ""; for (let i = 0; i < 5; i++) c += chars[Math.floor(Math.random() * chars.length)];
   return c;
 }
+function saveSession(){ store.set("mu_session", JSON.stringify({ room, role, name })); }
 
-function validate(){
-  if (!configured) { alert("Add your Firebase settings to index.html first."); return false; }
-  name = $("name").value.trim();
-  if (!name) { $("name").focus(); alert("Enter your name first."); return false; }
-  store.set("mu_name", name);
-  return true;
+$("goName").value = $("waitName").value = store.get("mu_name") || "";
+
+/* ---------- I'll wait: photo + create room ---------- */
+let photoData = null;
+
+function readImage(file){
+  return new Promise((res, rej) => {
+    const url = URL.createObjectURL(file), img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); res(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); rej(new Error("img")); };
+    img.src = url;
+  });
+}
+async function compress(file){
+  const img = await readImage(file);
+  let side = 900, q = 0.72, out = "";
+  for (let i = 0; i < 4; i++) {
+    const sc = Math.min(1, side / Math.max(img.naturalWidth, img.naturalHeight));
+    const c = document.createElement("canvas");
+    c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+    c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+    out = c.toDataURL("image/jpeg", q);
+    if (out.length < 350000) break;
+    side -= 150; q -= 0.08;
+  }
+  return out;
 }
 
-$("createBtn").addEventListener("click", () => { if (validate()) enter(newCode()); });
-$("joinBtn").addEventListener("click", () => {
-  if (!validate()) return;
-  const c = $("code").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (c.length < 4) { $("code").focus(); alert("Enter the room code you were given."); return; }
-  enter(c);
+$("photoInput").addEventListener("change", async (e) => {
+  const f = e.target.files && e.target.files[0]; if (!f) return;
+  setErr("waitErr", "");
+  try {
+    photoData = await compress(f);
+    $("photoPreview").src = photoData;
+    $("photoPreview").classList.remove("hidden");
+    $("photoHint").classList.add("hidden");
+    $("retake").classList.remove("hidden");
+  } catch (err) { photoData = null; setErr("waitErr", "That photo couldn’t be read. Try a different one."); }
+});
+
+$("createBtn").addEventListener("click", async () => {
+  setErr("waitErr", "");
+  const n = $("waitName").value.trim();
+  if (!n) { $("waitName").focus(); return setErr("waitErr", "Enter your name."); }
+  if (!photoData) return setErr("waitErr", "Add a photo of your place first.");
+  const btn = $("createBtn"); btn.disabled = true; btn.textContent = "Creating…";
+  try {
+    let code = null;
+    for (let i = 0; i < 6 && !code; i++) {
+      const c = newCode();
+      const s = await get(ref(db, `rooms/${c}/created`));
+      if (!s.exists()) code = c;
+    }
+    if (!code) throw new Error("no code");
+    await set(ref(db, `rooms/${code}`), {
+      created: Date.now(), host: n, photo: photoData, note: $("note").value.trim().slice(0, 80)
+    });
+    store.set("mu_name", n);
+    await enter(code, "wait", n);
+    toast("Room created. Share the code " + code);
+  } catch (err) {
+    setErr("waitErr", "Couldn’t create the room. Check your internet and try again.");
+  } finally { btn.disabled = false; btn.textContent = "Create room"; }
+});
+
+/* ---------- I'll go: join with code ---------- */
+$("goCode").addEventListener("input", (e) => { e.target.value = cleanCode(e.target.value); });
+$("joinBtn").addEventListener("click", async () => {
+  setErr("goErr", "");
+  const n = $("goName").value.trim();
+  const c = cleanCode($("goCode").value);
+  if (!n) { $("goName").focus(); return setErr("goErr", "Enter your name."); }
+  if (c.length < 5) { $("goCode").focus(); return setErr("goErr", "Enter the 5-letter room code."); }
+  const btn = $("joinBtn"); btn.disabled = true; btn.textContent = "Joining…";
+  try {
+    const s = await get(ref(db, `rooms/${c}/created`));
+    if (!s.exists()) { setErr("goErr", "No room with that code. Check it and try again."); return; }
+    store.set("mu_name", n);
+    await enter(c, "go", n);
+  } catch (err) {
+    setErr("goErr", "Couldn’t reach the room. Check your internet and try again.");
+  } finally { btn.disabled = false; btn.textContent = "Join and start"; }
 });
 
 /* ---------- enter room ---------- */
-function enter(code){
-  room = code;
+async function enter(code, r, n){
+  room = code; role = r; name = n;
+  saveSession();
   history.replaceState(null, "", "?room=" + code);
-  $("join").classList.add("hidden");
-  $("app").classList.remove("hidden");
-  $("roomLabel").textContent = "Room " + code;
-  setSeg($("roleSeg"), "role", role);
+  show("app");
+  $("roomCode").textContent = code;
+  $("roleDot").className = "rdot " + role;
+  $("shareBtn").classList.toggle("hidden", role !== "wait");
   initMap();
+  setTimeout(() => map.invalidateSize(), 50);
+  loadCache();
+  render();
+  loadPlace();
   subscribe();
+  watchConnection();
   startWatch();
   keepAwake();
 }
@@ -275,7 +407,7 @@ function initMap(){
   map = L.map("map", { zoomControl: false }).setView([14.6, 121.0], 12);
   L.control.zoom({ position: "topright" }).addTo(map);
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-    maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+    maxZoom: 19, keepBuffer: 6, attribution: "&copy; OpenStreetMap contributors"
   }).addTo(map);
   map.on("click", (e) => {
     if (!placing) return;
@@ -285,75 +417,179 @@ function initMap(){
   });
 }
 
-/* ---------- realtime database ---------- */
-function subscribe(){
-  onValue(ref(db, `rooms/${room}`), (snap) => {
-    const v = snap.val() || {};
-    users = v.users || {};
-    meetup = v.meetup || null;
-    mode = v.mode || "foot";
-    render();
-  });
+/* ---------- cache: keeps everything visible when the connection drops ---------- */
+const ck = () => "mu_cache_" + room;
+function saveCache(force){
+  if (!room) return;
+  const now = Date.now();
+  if (!force && now - lastSave < 2000) return;
+  lastSave = now;
+  const route = routeInfo && !routeInfo.approx && routeInfo.latlngs ? {
+    latlngs: routeInfo.latlngs, dist: routeInfo.dist, dur: routeInfo.dur,
+    steps: routeInfo.steps.map(s => ({ distance: s.distance, name: s.name,
+      maneuver: { type: s.maneuver && s.maneuver.type, modifier: s.maneuver && s.maneuver.modifier, bearing_after: s.maneuver && s.maneuver.bearing_after } }))
+  } : null;
+  store.set(ck(), JSON.stringify({ users, meetup, mode, route }));
+}
+function loadCache(){
+  const raw = store.get(ck()); if (!raw) return;
+  try {
+    const c = JSON.parse(raw);
+    users = c.users || {}; meetup = c.meetup || null; mode = c.mode || "foot";
+    if (c.route && c.route.latlngs) {
+      routeInfo = { ...c.route, approx: false };
+      drawRoute(routeInfo.latlngs);
+      renderSteps();
+    }
+  } catch (e) {}
 }
 
-function writeMe(){
+/* ---------- place photo ---------- */
+async function loadPlace(){
+  const raw = store.get("mu_place_" + room);
+  if (raw) { try { place = JSON.parse(raw); renderPlace(); } catch (e) {} }
+  try {
+    const [p, n, h] = await Promise.all([
+      get(ref(db, `rooms/${room}/photo`)), get(ref(db, `rooms/${room}/note`)), get(ref(db, `rooms/${room}/host`))
+    ]);
+    place = { photo: p.val(), note: n.val() || "", host: h.val() || "" };
+    store.set("mu_place_" + room, JSON.stringify(place));
+    renderPlace();
+  } catch (e) {}
+}
+function renderPlace(){
+  if (!place.photo) { $("placeCard").classList.add("hidden"); return; }
+  $("placeImg").src = place.photo;
+  $("placeTitle").textContent = role === "go" ? `How to spot ${place.host || "the place"}` : "Photo your friend sees";
+  $("placeNote").textContent = place.note || "";
+  $("placeCard").classList.remove("hidden");
+}
+$("placeCard").addEventListener("click", () => { $("lbImg").src = place.photo; $("lightbox").classList.remove("hidden"); });
+$("lightbox").addEventListener("click", () => $("lightbox").classList.add("hidden"));
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("lightbox").classList.add("hidden"); });
+
+/* ---------- realtime database ---------- */
+function subscribe(){
+  onValue(ref(db, `rooms/${room}/users`), (s) => { users = s.val() || {}; render(); saveCache(); });
+  onValue(ref(db, `rooms/${room}/meetup`), (s) => { meetup = s.val(); render(); saveCache(); });
+  onValue(ref(db, `rooms/${room}/mode`), (s) => { mode = s.val() || "foot"; render(); saveCache(); });
+  onValue(ref(db, `rooms/${room}/created`), (s) => { if (!s.exists()) endRoom("This room has ended."); });
+}
+
+function endRoom(msg){
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  store.del("mu_session"); store.del(ck()); store.del("mu_place_" + room);
+  history.replaceState(null, "", location.pathname);
+  alert(msg);
+  location.reload();
+}
+
+function writeMe(force){
   if (!room || !myPos) return;
+  if (!fbConnected && !force) return;             // don't queue stale positions while offline
   set(ref(db, `rooms/${room}/users/${uid}`), {
     name, role, lat: myPos.lat, lng: myPos.lng, acc: Math.round(myPos.acc || 0), t: Date.now()
-  });
-  lastWrite = Date.now();
+  }).catch(() => {});
+  lastWrite = Date.now(); lastSent = { lat: myPos.lat, lng: myPos.lng };
 }
+function maybeWrite(){
+  if (!myPos) return;
+  const now = Date.now();
+  const moved = lastSent ? haversine(myPos, lastSent) : 999;
+  if ((moved > 3 && now - lastWrite > 3000) || now - lastWrite > 15000) writeMe();
+}
+
+/* ---------- connection status ---------- */
+function watchConnection(){
+  onValue(ref(db, ".info/connected"), (s) => {
+    fbConnected = s.val() === true;
+    updateNet();
+    if (fbConnected) { writeMe(true); forceRouteRefresh(); }
+  });
+  window.addEventListener("online", () => { updateNet(); forceRouteRefresh(); });
+  window.addEventListener("offline", updateNet);
+}
+function isOffline(){ return !fbConnected || !navigator.onLine; }
+function updateNet(){
+  clearTimeout(netTimer);
+  const apply = () => {
+    const off = isOffline();
+    $("connPill").classList.toggle("off", off);
+    $("connText").textContent = off ? "Offline" : "Live";
+    const showBanner = off || routeFailed;
+    $("netBanner").classList.toggle("hidden", !showBanner);
+    if (off) $("netBanner").textContent = routeInfo && !routeInfo.approx
+      ? "No connection. Your last route stays on the map and your GPS keeps tracking you."
+      : "No connection. Your GPS keeps tracking you. The route will appear when you’re back online.";
+    else if (routeFailed) $("netBanner").textContent = "Route service isn’t answering. Showing your last route.";
+  };
+  if (isOffline()) netTimer = setTimeout(apply, 2500); else apply();
+}
+function forceRouteRefresh(){ lastRoute = { from: null, to: null, mode: null, time: 0 }; routeFailed = false; render(); }
 
 /* ---------- my location ---------- */
 function startWatch(){
-  if (!("geolocation" in navigator)) { $("headline").textContent = "This browser can't share location."; return; }
+  if (!("geolocation" in navigator)) { $("headline").textContent = "This browser can’t share location."; return; }
   watchId = navigator.geolocation.watchPosition((p) => {
-    myPos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy };
-    $("gpsDot").classList.add("live");
-    if (Date.now() - lastWrite > 3000) writeMe();
-    if (!fitted && !users[uid]) map.setView([myPos.lat, myPos.lng], 16);
+    myPos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() };
+    maybeWrite();
+    if (!fitted && Object.keys(users).length < 2) map.setView([myPos.lat, myPos.lng], 16);
+    render();
   }, (err) => {
-    $("gpsDot").classList.remove("live");
-    const msg = err.code === 1
-      ? "Location is blocked. Allow location for this site in your browser settings, then reload."
-      : "Can't get your location. Check that GPS is on.";
-    $("headline").textContent = msg;
+    $("headline").textContent = err.code === 1
+      ? "Location is blocked"
+      : "Can’t get your location";
+    $("sub").textContent = err.code === 1
+      ? "Allow location for this site in your browser settings, then reload."
+      : "Check that GPS is on and you’re not indoors.";
   }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
 }
-
-async function keepAwake(){
-  try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch(e){}
-}
+async function keepAwake(){ try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {} }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && room) keepAwake(); });
+setInterval(() => { if (room) { maybeWrite(); render(); } }, 5000);
 
 /* ---------- controls ---------- */
-$("roleSeg").addEventListener("click", (e) => {
-  const b = e.target.closest("button"); if (!b) return;
-  role = b.dataset.role; store.set("mu_role", role);
-  setSeg($("roleSeg"), "role", role);
-  writeMe();
-});
 $("modeSeg").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
+  if (isOffline()) return toast("Can’t change the mode while offline");
   set(ref(db, `rooms/${room}/mode`), b.dataset.mode);
 });
-$("placeBtn").addEventListener("click", () => setPlacing(!placing));
-$("clearBtn").addEventListener("click", () => remove(ref(db, `rooms/${room}/meetup`)));
+$("placeBtn").addEventListener("click", () => {
+  if (isOffline()) return toast("Can’t set a point while offline");
+  setPlacing(!placing);
+});
+$("clearBtn").addEventListener("click", () => {
+  if (isOffline()) return toast("Can’t clear the point while offline");
+  remove(ref(db, `rooms/${room}/meetup`));
+});
 $("fitBtn").addEventListener("click", fitAll);
-$("inviteBtn").addEventListener("click", async () => {
+$("handle").addEventListener("click", () => {
+  const c = $("sheet").classList.toggle("collapsed");
+  $("handle").setAttribute("aria-expanded", String(!c));
+});
+$("roomChip").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText(room); toast("Room code copied"); } catch (e) { toast("Room code: " + room); }
+});
+$("shareBtn").addEventListener("click", async () => {
   const link = location.origin + location.pathname + "?room=" + room;
-  try {
-    if (navigator.share) { await navigator.share({ title: "Meetup", text: "Join my meetup room", url: link }); return; }
-    await navigator.clipboard.writeText(link);
-    toast("Invite link copied");
-  } catch(e){ prompt("Copy this invite link:", link); }
+  const text = `Join my meetup. Room code: ${room}`;
+  if (navigator.share) { try { await navigator.share({ title: "Meetup", text, url: link }); return; } catch (e) { if (e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(text + "\n" + link); toast("Code and link copied"); }
+  catch (e) { prompt("Copy this:", text + "\n" + link); }
 });
 $("leaveBtn").addEventListener("click", async () => {
+  const msg = role === "wait" ? "End this room? Your friend will lose the route." : "Leave this room?";
+  if (!confirm(msg)) return;
   if (watchId != null) navigator.geolocation.clearWatch(watchId);
-  try { await remove(ref(db, `rooms/${room}/users/${uid}`)); } catch(e){}
+  try {
+    if (role === "wait") await remove(ref(db, `rooms/${room}`));
+    else await remove(ref(db, `rooms/${room}/users/${uid}`));
+  } catch (e) {}
+  store.del("mu_session"); store.del(ck()); store.del("mu_place_" + room);
   history.replaceState(null, "", location.pathname);
   location.reload();
 });
+$("lbClose").addEventListener("click", () => $("lightbox").classList.add("hidden"));
 
 function setPlacing(on){
   placing = on;
@@ -361,98 +597,138 @@ function setPlacing(on){
   $("placeBtn").textContent = on ? "Tap the map…" : "Set meetup point";
   $("map").classList.toggle("placing", on);
 }
-
 let toastTimer;
 function toast(msg){
   const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), 2200);
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), 2600);
+}
+
+/* ---------- people ---------- */
+function allUsers(){
+  const out = {};
+  for (const [id, u] of Object.entries(users)) out[id] = { ...u };
+  if (myPos) out[uid] = { ...(out[uid] || {}), name, role, lat: myPos.lat, lng: myPos.lng, t: myPos.t };
+  return out;
+}
+function roles(){
+  const list = Object.entries(allUsers()).filter(([, u]) => u.lat != null).map(([id, u]) => ({ id, ...u }));
+  return { list, trav: list.find(u => u.role === "go"), wait: list.find(u => u.role === "wait") };
+}
+function target(){
+  const { wait } = roles();
+  if (meetup) return { lat: meetup.lat, lng: meetup.lng };
+  if (wait) return { lat: wait.lat, lng: wait.lng };
+  return null;
+}
+function ago(t){
+  const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (s < 60) return s + " s ago";
+  const m = Math.round(s / 60);
+  return m < 60 ? m + " min ago" : Math.round(m / 60) + " h ago";
 }
 
 function fitAll(){
-  const pts = [];
-  Object.values(users).forEach(u => { if (u.lat != null) pts.push([u.lat, u.lng]); });
+  const pts = roles().list.map(u => [u.lat, u.lng]);
   if (meetup) pts.push([meetup.lat, meetup.lng]);
   if (!pts.length) return;
-  if (pts.length === 1) map.setView(pts[0], 16);
-  else map.fitBounds(pts, { padding: [60, 60], maxZoom: 17 });
+  if (pts.length === 1) map.setView(pts[0], 16); else map.fitBounds(pts, { padding: [70, 70], maxZoom: 17 });
 }
 
-/* ---------- rendering ---------- */
-function pinIcon(u, isMe){
-  const initial = esc((u.name || "?").trim().charAt(0).toUpperCase());
-  return L.divIcon({
-    className: "",
-    html: `<div class="pin ${u.role === "wait" ? "wait" : "go"} ${isMe ? "me" : "them"}">${initial}</div>`,
-    iconSize: [34, 34], iconAnchor: [17, 17]
-  });
-}
-
-function render(){
-  setSeg($("modeSeg"), "mode", mode);
-
-  // person markers
-  const seen = new Set();
-  for (const [id, u] of Object.entries(users)) {
-    if (u.lat == null) continue;
-    seen.add(id);
-    const isMe = id === uid;
-    const label = `${esc(u.name || "?")} · ${u.role === "wait" ? "waiting" : "on the way"}`;
-    if (!markers[id]) {
-      markers[id] = L.marker([u.lat, u.lng], { icon: pinIcon(u, isMe), zIndexOffset: isMe ? 1000 : 500 })
-        .addTo(map).bindTooltip(label, { direction: "top", offset: [0, -16] });
-    } else {
-      markers[id].setLatLng([u.lat, u.lng]).setIcon(pinIcon(u, isMe)).setTooltipContent(label);
-    }
-  }
-  for (const id of Object.keys(markers)) {
-    if (!seen.has(id)) { map.removeLayer(markers[id]); delete markers[id]; }
-  }
-
-  // meetup marker
-  if (meetup) {
-    const icon = L.divIcon({ className: "", html: `<div class="pin meet"><span>★</span></div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
-    if (!meetMarker) meetMarker = L.marker([meetup.lat, meetup.lng], { icon }).addTo(map).bindTooltip("Meetup point", { direction: "top", offset: [0, -16] });
-    else meetMarker.setLatLng([meetup.lat, meetup.lng]);
-  } else if (meetMarker) { map.removeLayer(meetMarker); meetMarker = null; }
-
-  // first time we see everyone, zoom to fit
-  const located = Object.values(users).filter(u => u.lat != null).length;
-  if (!fitted && located >= 2) { fitAll(); fitted = true; }
-
-  updateRoute();
-  renderStatus();
-}
-
-/* ---------- routing ---------- */
-function roles(){
-  const list = Object.entries(users).filter(([, u]) => u.lat != null).map(([id, u]) => ({ id, ...u }));
-  return { trav: list.find(u => u.role === "go"), wait: list.find(u => u.role === "wait") };
-}
-
-function target(){
-  const { wait } = roles();
-  if (meetup) return { lat: meetup.lat, lng: meetup.lng, kind: "meetup" };
-  if (wait) return { lat: wait.lat, lng: wait.lng, kind: "person", who: wait };
-  return null;
-}
-
+/* ---------- geometry ---------- */
 function haversine(a, b){
   const R = 6371000, rad = Math.PI / 180;
   const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
   const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(s));
 }
+/* Where am I along the saved route? Works with no internet. */
+function along(latlngs, pos){
+  const k = Math.cos(pos.lat * Math.PI / 180);
+  const xy = (lat, lng) => [lng * 111320 * k, lat * 110540];
+  const P = xy(pos.lat, pos.lng);
+  let best = { d: Infinity, i: 0, t: 0 }, total = 0;
+  const seg = [];
+  for (let i = 0; i < latlngs.length - 1; i++) {
+    const A = xy(latlngs[i][0], latlngs[i][1]), B = xy(latlngs[i + 1][0], latlngs[i + 1][1]);
+    const dx = B[0] - A[0], dy = B[1] - A[1], l2 = dx * dx + dy * dy;
+    let t = l2 ? ((P[0] - A[0]) * dx + (P[1] - A[1]) * dy) / l2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    const d = Math.hypot(P[0] - (A[0] + t * dx), P[1] - (A[1] + t * dy));
+    seg[i] = Math.sqrt(l2); total += seg[i];
+    if (d < best.d) best = { d, i, t };
+  }
+  let rem = (seg[best.i] || 0) * (1 - best.t);
+  for (let j = best.i + 1; j < seg.length; j++) rem += seg[j];
+  return { remaining: rem, total: total || 1, off: best.d, covered: total - rem };
+}
 
+/* ---------- rendering ---------- */
+function pinIcon(u, isMe, stale){
+  const initial = esc((u.name || "?").trim().charAt(0).toUpperCase());
+  return L.divIcon({ className: "", iconSize: [36, 36], iconAnchor: [18, 18],
+    html: `<div class="pin ${u.role === "wait" ? "wait" : "go"} ${isMe ? "me" : ""} ${stale ? "stale" : ""}">${initial}</div>` });
+}
+
+function render(){
+  if (!map) return;
+  setSegPressed($("modeSeg"), mode);
+  const view = allUsers();
+  const seen = new Set();
+
+  for (const [id, u] of Object.entries(view)) {
+    if (u.lat == null) continue;
+    seen.add(id);
+    const isMe = id === uid;
+    const stale = !isMe && u.t && Date.now() - u.t > 45000;
+    const label = `${isMe ? "You" : esc(u.name || "?")} · ${u.role === "wait" ? "waiting" : "on the way"}${stale ? " · seen " + ago(u.t) : ""}`;
+    const key = [u.name, u.role, isMe, stale].join("|");
+    if (!markers[id]) {
+      markers[id] = L.marker([u.lat, u.lng], { icon: pinIcon(u, isMe, stale), zIndexOffset: isMe ? 1000 : 500 })
+        .addTo(map).bindTooltip(label, { direction: "top", offset: [0, -18] });
+      markerKeys[id] = key;
+    } else {
+      markers[id].setLatLng([u.lat, u.lng]).setTooltipContent(label);
+      if (markerKeys[id] !== key) { markers[id].setIcon(pinIcon(u, isMe, stale)); markerKeys[id] = key; }
+    }
+  }
+  for (const id of Object.keys(markers)) if (!seen.has(id)) { map.removeLayer(markers[id]); delete markers[id]; delete markerKeys[id]; }
+
+  if (meetup) {
+    const icon = L.divIcon({ className: "", html: `<div class="pin meet"><span>★</span></div>`, iconSize: [36, 36], iconAnchor: [18, 18] });
+    if (!meetMarker) meetMarker = L.marker([meetup.lat, meetup.lng], { icon }).addTo(map).bindTooltip("Meetup point", { direction: "top", offset: [0, -18] });
+    else meetMarker.setLatLng([meetup.lat, meetup.lng]);
+  } else if (meetMarker) { map.removeLayer(meetMarker); meetMarker = null; }
+  $("clearBtn").classList.toggle("hidden", !meetup);
+
+  if (!fitted && roles().list.length >= 2) { fitAll(); fitted = true; }
+
+  updateRoute();
+  renderStatus();
+  renderPlace();
+}
+
+function setSegPressed(seg, value){
+  seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.mode === value)));
+}
+
+/* ---------- routing ---------- */
+function drawRoute(latlngs){
+  if (fallbackLine) { map.removeLayer(fallbackLine); fallbackLine = null; }
+  if (routeLine) routeLine.setLatLngs(latlngs);
+  else routeLine = L.polyline(latlngs, { color: "#1f6feb", weight: 6, opacity: .9 }).addTo(map);
+}
 function clearRoute(){
   if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
   if (fallbackLine) { map.removeLayer(fallbackLine); fallbackLine = null; }
   routeInfo = null; lastRoute = { from: null, to: null, mode: null, time: 0 };
+  renderSteps();
 }
 
 async function updateRoute(){
   const { trav } = roles();
   const to = target();
-  if (!trav || !to) { clearRoute(); return; }
+  if (!trav || !to) { if (!isOffline()) clearRoute(); return; }
+  if (!navigator.onLine) return;                 // keep the saved route as-is
 
   const from = { lat: trav.lat, lng: trav.lng };
   const moved = !lastRoute.from || haversine(from, lastRoute.from) > 20;
@@ -473,33 +749,30 @@ async function updateRoute(){
     if (!data.routes || !data.routes.length) throw new Error("no route");
     const r = data.routes[0];
     const latlngs = r.geometry.coordinates.map(c => [c[1], c[0]]);
-    if (fallbackLine) { map.removeLayer(fallbackLine); fallbackLine = null; }
-    if (routeLine) routeLine.setLatLngs(latlngs);
-    else routeLine = L.polyline(latlngs, { color: "#1b7f79", weight: 6, opacity: .9 }).addTo(map);
-    routeInfo = { dist: r.distance, dur: r.duration, steps: (r.legs[0] && r.legs[0].steps) || [], approx: false };
+    routeInfo = { latlngs, dist: r.distance, dur: r.duration, steps: (r.legs[0] && r.legs[0].steps) || [], approx: false };
+    routeFailed = false;
+    drawRoute(latlngs); renderSteps(); saveCache(true); updateNet(); renderStatus();
   } catch (err) {
     if (token !== routeToken) return;
-    if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
-    const pts = [[from.lat, from.lng], [to.lat, to.lng]];
-    if (fallbackLine) fallbackLine.setLatLngs(pts);
-    else fallbackLine = L.polyline(pts, { color: "#e5484d", weight: 4, dashArray: "8 10" }).addTo(map);
-    routeInfo = { dist: haversine(from, to), dur: null, steps: [], approx: true };
+    routeFailed = true;
+    lastRoute.time = Date.now() + 8000;          // wait ~12 s before trying again
+    if (!routeInfo) {                            // nothing saved: show a straight line
+      const pts = [[from.lat, from.lng], [to.lat, to.lng]];
+      if (fallbackLine) fallbackLine.setLatLngs(pts);
+      else fallbackLine = L.polyline(pts, { color: "#d6336c", weight: 4, dashArray: "8 10" }).addTo(map);
+      routeInfo = { approx: true, dist: haversine(from, to), dur: null, steps: [], latlngs: null };
+    }                                            // otherwise: keep the last good route on the map
+    updateNet(); renderStatus();
   }
-  renderStatus();
 }
 
 /* ---------- status text ---------- */
-function fmtDist(m){ return m < 1000 ? Math.round(m / 10) * 10 + " m" : (m / 1000).toFixed(1) + " km"; }
-function fmtTime(s){
-  const m = Math.max(1, Math.round(s / 60));
-  if (m < 60) return m + " min";
-  return Math.floor(m / 60) + " h " + (m % 60) + " min";
-}
+function fmtDist(m){ return m < 1000 ? Math.max(10, Math.round(m / 10) * 10) + " m" : (m / 1000).toFixed(1) + " km"; }
+function fmtTime(s){ const m = Math.max(1, Math.round(s / 60)); return m < 60 ? m + " min" : Math.floor(m / 60) + " h " + (m % 60) + " min"; }
 const modeWord = { foot: "on foot", bike: "by bike", car: "by car" };
 
 function stepText(s){
-  const m = s.maneuver || {};
-  const mod = m.modifier || "";
+  const m = s.maneuver || {}, mod = m.modifier || "";
   const road = s.name ? ` onto ${s.name}` : "";
   const dirs = ["north","northeast","east","southeast","south","southwest","west","northwest"];
   switch (m.type) {
@@ -514,47 +787,89 @@ function stepText(s){
   }
 }
 
+function progress(){
+  const { trav } = roles();
+  if (!trav || !routeInfo || routeInfo.approx || !routeInfo.latlngs) return null;
+  const a = along(routeInfo.latlngs, trav);
+  const ratio = routeInfo.dist / a.total;
+  return { remaining: a.remaining * ratio, covered: a.covered * ratio, off: a.off, eta: routeInfo.dur * (a.remaining / a.total) };
+}
+
+function nextInstruction(p){
+  const steps = routeInfo.steps; let cum = 0;
+  for (let i = 0; i < steps.length; i++) {
+    const end = cum + steps[i].distance;
+    if (p.covered < end || i === steps.length - 1) {
+      const next = steps[i + 1];
+      return next ? { text: stepText(next), dist: Math.max(0, end - p.covered) } : { text: "Arrive at your destination", dist: p.remaining };
+    }
+    cum = end;
+  }
+  return null;
+}
+
+function renderSteps(){
+  const ok = routeInfo && !routeInfo.approx && routeInfo.steps && routeInfo.steps.length && role === "go";
+  $("stepsBox").classList.toggle("hidden", !ok);
+  $("steps").innerHTML = ok ? routeInfo.steps.map(s => `<li>${esc(stepText(s))} (${fmtDist(s.distance)})</li>`).join("") : "";
+}
+
 function renderStatus(){
-  const { trav, wait } = roles();
-  const total = Object.keys(users).length;
-  const me = users[uid];
-  const nowEl = $("now"), stepsBox = $("stepsBox");
-  nowEl.classList.add("hidden"); stepsBox.classList.add("hidden");
+  const { list, trav, wait } = roles();
+  const now = $("now"); now.classList.add("hidden"); now.classList.remove("off");
+  const me = allUsers()[uid];
 
   if (!me || me.lat == null) { $("headline").textContent = "Getting your location…"; $("sub").textContent = "Allow location access if your browser asks."; return; }
-
-  if (total < 2) {
-    $("headline").textContent = "Waiting for the other person";
-    $("sub").textContent = "Tap “Copy invite link” and send it to them.";
+  if (list.length < 2 || !trav) {
+    if (role === "wait") { $("headline").textContent = "Waiting for your friend"; $("sub").textContent = `Share the room code ${room}. They enter it after tapping “I’ll go”.`; }
+    else { $("headline").textContent = "Waiting for " + (place.host || "your friend"); $("sub").textContent = "Their location appears as soon as their phone shares it."; }
     return;
   }
-  if (!trav) { $("headline").textContent = "Nobody is going yet"; $("sub").textContent = "One of you needs to pick “I'll go”."; return; }
-  if (!wait && !meetup) { $("headline").textContent = "Nobody is waiting yet"; $("sub").textContent = "Pick “I'll wait”, or set a meetup point on the map."; return; }
+  if (!wait && !meetup) { $("headline").textContent = "Nobody is waiting yet"; $("sub").textContent = "Set a meetup point on the map."; return; }
 
-  const to = target();
   const dest = meetup ? "the meetup point" : (wait.id === uid ? "you" : wait.name);
-  const who = trav.id === uid ? "You are" : `${trav.name} is`;
-  const info = routeInfo;
+  const p = progress();
+  const offline = isOffline() || routeFailed;
 
-  if (!info) { $("headline").textContent = "Finding the route…"; $("sub").textContent = ""; return; }
+  if (!p) {
+    const d = routeInfo && routeInfo.approx ? routeInfo.dist : null;
+    $("headline").textContent = d != null ? `${fmtDist(d)} away (straight line)` : "Finding the route…";
+    $("sub").textContent = d != null ? "No road route yet. It will show up when the route service answers." : "";
+    return;
+  }
 
-  const dist = fmtDist(info.dist);
-  $("headline").textContent = info.dist < 30 ? (trav.id === uid ? "You've arrived" : `${trav.name} has arrived`) : `${who} ${dist} from ${dest}`;
-  $("sub").textContent = info.approx
-    ? "Showing a straight line because the route service didn't answer."
-    : `About ${fmtTime(info.dur)} ${modeWord[mode]}${meetup ? "" : ", heading to " + (wait.id === uid ? "your live location" : wait.name + "'s live location")}.`;
+  const arrived = p.remaining < 30;
+  if (role === "go") {
+    $("headline").textContent = arrived ? "You’ve arrived" : `${fmtDist(p.remaining)} to ${dest}`;
+    $("sub").textContent = arrived ? "Look for the place in the photo." : `About ${fmtTime(p.eta)} ${modeWord[mode]}${offline ? " (offline estimate)" : ""}`;
+  } else {
+    $("headline").textContent = arrived ? `${trav.name} has arrived` : `${trav.name} is ${fmtDist(p.remaining)} away`;
+    const seenAgo = trav.t && Date.now() - trav.t > 45000 ? ` · last seen ${ago(trav.t)}` : "";
+    $("sub").textContent = arrived ? "" : `About ${fmtTime(p.eta)} ${modeWord[mode]}${seenAgo}`;
+  }
 
-  if (!info.approx && info.steps.length) {
-    const s0 = info.steps[0], s1 = info.steps[1];
-    nowEl.innerHTML = `${esc(stepText(s0))} for ${fmtDist(s0.distance)}` +
-      (s1 ? `<small>Then: ${esc(stepText(s1))}</small>` : "");
-    nowEl.classList.remove("hidden");
-    $("steps").innerHTML = info.steps.map(s => `<li>${esc(stepText(s))} (${fmtDist(s.distance)})</li>`).join("");
-    stepsBox.classList.remove("hidden");
+  if (role === "go" && !arrived) {
+    if (offline && p.off > 80) {
+      now.innerHTML = "You’re off the saved route. Directions update when you’re back online.";
+      now.classList.add("off"); now.classList.remove("hidden");
+    } else {
+      const n = nextInstruction(p);
+      if (n) {
+        now.innerHTML = `<b>${n.dist < 25 ? "Now" : "In " + fmtDist(n.dist)}</b> · ${esc(n.text)}`;
+        now.classList.remove("hidden");
+      }
+    }
   }
 }
 
-setInterval(() => { if (room && myPos && Date.now() - lastWrite > 15000) writeMe(); }, 5000);
+/* ---------- resume or open from link ---------- */
+(function boot(){
+  const urlRoom = cleanCode(new URLSearchParams(location.search).get("room"));
+  let sess = null;
+  try { sess = JSON.parse(store.get("mu_session") || "null"); } catch (e) {}
+  if (sess && sess.room && (!urlRoom || urlRoom === sess.room)) { enter(sess.room, sess.role, sess.name); return; }
+  if (urlRoom) { $("goCode").value = urlRoom; show("goForm"); }
+})();
 </script>
 </body>
 </html>
