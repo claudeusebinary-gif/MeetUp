@@ -304,6 +304,10 @@
             <span id="placeLbl">Set meetup point</span>
           </button>
           <button class="btn small hidden" id="clearBtn" type="button">Clear point</button>
+          <button class="btn small" id="copyLocBtn" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>
+            Copy location
+          </button>
           <button class="btn small" id="chatBtn" type="button">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
             Chat <span class="badge hidden" id="chatBadge">0</span>
@@ -710,6 +714,15 @@ $("shareBtn").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(text + "\n" + link); toast("Code and link copied"); }
   catch (e) { prompt("Copy this:", text + "\n" + link); }
 });
+$("copyLocBtn").addEventListener("click", async () => {
+  const dest = target(), t = dest || myPos;
+  if (!t) return toast("Location isn’t ready yet");
+  const label = meetup ? "Meetup point" : !dest ? "My location" : role === "go" ? (place.host ? place.host + "’s place" : "Meeting place") : "My location";
+  const lat = t.lat.toFixed(6), lng = t.lng.toFixed(6);
+  const text = `${label}\nhttps://www.google.com/maps?q=${lat},${lng}\n${lat}, ${lng}`;
+  try { await navigator.clipboard.writeText(text); toast("Location copied. Paste it in Maps or Earth"); }
+  catch (e) { prompt("Copy this location:", text); }
+});
 $("leaveBtn").addEventListener("click", async () => {
   const msg = role === "wait" ? "End this room? Your friend will lose the route." : "Leave this room?";
   if (!confirm(msg)) return;
@@ -938,6 +951,11 @@ function paintRoute(force){
   if (done && done.length > 1) L.polyline(done, { color: "#8fa1aa", weight: 5, opacity: .85, dashArray: "2 10", lineCap: "round", interactive: false }).addTo(mainLayer);
   L.polyline(ahead, { color: "#fff", weight: 11, opacity: .95, lineCap: "round", lineJoin: "round", interactive: false }).addTo(mainLayer);
   L.polyline(ahead, { color: "#1f6feb", weight: 6, opacity: 1, lineCap: "round", lineJoin: "round", interactive: false }).addTo(mainLayer);
+  const dest = target();
+  const end = pts[pts.length - 1];
+  if (dest && haversine({ lat: end[0], lng: end[1] }, dest) > 8) {
+    L.polyline([end, [dest.lat, dest.lng]], { color: "#1f6feb", weight: 5, opacity: .9, dashArray: "2 10", lineCap: "round", interactive: false }).addTo(mainLayer);
+  }
 }
 
 /* Other route options: grey lines you can tap, each with a time label */
@@ -1117,7 +1135,11 @@ function progress(){
   if (!trav || !routeInfo || routeInfo.approx || !routeInfo.latlngs) return null;
   const a = along(routeInfo.latlngs, trav);
   const ratio = routeInfo.dist / a.total;
-  return { remaining: a.remaining * ratio, covered: a.covered * ratio, off: a.off, eta: routeInfo.dur * (a.remaining / a.total) };
+  const dest = target();
+  const end = routeInfo.latlngs[routeInfo.latlngs.length - 1];
+  const gap = dest ? haversine({ lat: end[0], lng: end[1] }, dest) : 0;
+  const speed = { foot: 1.4, bike: 4, car: 10 }[mode] || 1.4;
+  return { remaining: a.remaining * ratio + gap, covered: a.covered * ratio, off: a.off, eta: routeInfo.dur * (a.remaining / a.total) + gap / speed };
 }
 
 function nextInstruction(p){
