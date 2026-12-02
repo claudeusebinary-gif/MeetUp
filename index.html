@@ -105,6 +105,18 @@
   #lightbox{position:fixed;inset:0;z-index:3000;background:rgba(10,16,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
   #lightbox img{max-width:100%;max-height:78vh;border-radius:12px}
 
+  /* ---------- chat ---------- */
+  .badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--wait);color:#fff;font-size:.8rem}
+  .chat{position:fixed;z-index:2000;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;height:70vh;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:0 -8px 28px rgba(15,28,36,.3);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .chat-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:2px solid var(--line)}
+  .chat-list{flex:1;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
+  .msg{max-width:80%;padding:8px 12px;border-radius:14px;background:var(--bg);line-height:1.3;overflow-wrap:anywhere}
+  .msg.me{align-self:flex-end;background:var(--go);color:#fff}
+  .msg small{display:block;opacity:.7;font-size:.78rem;margin-top:2px}
+  .chat-empty{color:var(--muted);text-align:center;margin:auto}
+  .chat-form{display:flex;gap:8px;padding:10px 16px 14px;border-top:2px solid var(--line)}
+  .chat-form input{flex:1;min-width:0}
+
   /* ---------- map pins ---------- */
   .pin{width:36px;height:36px;border:3px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.45)}
   .pin.go{background:var(--go);border-radius:50%}
@@ -223,6 +235,8 @@
       <div class="actions">
         <button class="btn small" id="placeBtn" type="button" aria-pressed="false">Set meetup point</button>
         <button class="btn small hidden" id="clearBtn" type="button">Clear point</button>
+        <button class="btn small" id="chatBtn" type="button">Chat <span class="badge hidden" id="chatBadge">0</span></button>
+        <button class="btn small" id="followBtn" type="button" aria-pressed="false">Follow me</button>
         <button class="btn small" id="fitBtn" type="button">Show both</button>
         <button class="btn small primary hidden" id="shareBtn" type="button">Share code</button>
       </div>
@@ -235,6 +249,15 @@
   </section>
 </div>
 
+<section id="chat" class="chat hidden" aria-label="Chat">
+  <div class="chat-head"><b>Chat</b><button class="btn small" id="chatClose" type="button">Close</button></div>
+  <div class="chat-list" id="chatList"></div>
+  <div class="chat-form">
+    <input id="chatInput" type="text" maxlength="300" autocomplete="off" placeholder="Type a message">
+    <button class="btn primary small" id="chatSend" type="button">Send</button>
+  </div>
+</section>
+
 <div id="lightbox" class="hidden" role="dialog" aria-label="Photo of the meeting place">
   <img id="lbImg" alt="Photo of the meeting place">
   <button class="btn" id="lbClose" type="button">Close</button>
@@ -243,7 +266,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getDatabase, ref, set, get, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+import { getDatabase, ref, set, get, remove, onValue, push, query, limitToLast, onChildAdded } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
 const FIREBASE_CONFIG = {
   apiKey: "AIzaSyAOfmCXoKcBgqMgy6YQ5EMq_vVoX9vt5Mo",
@@ -281,7 +304,7 @@ const markerKeys = {};
 let routeInfo = null;            // { latlngs, dist, dur, steps, approx }
 let lastRoute = { from: null, to: null, mode: null, time: 0 };
 let routeToken = 0, routeFailed = false;
-let placing = false, fitted = false;
+let placing = false, fitted = false, follow = false, centered = false;
 let myPos = null, lastWrite = 0, lastSent = null, watchId = null, wakeLock = null;
 let fbConnected = navigator.onLine, netTimer = null, lastSave = 0;
 
@@ -391,6 +414,7 @@ async function enter(code, r, n){
   $("roomCode").textContent = code;
   $("roleDot").className = "rdot " + role;
   $("shareBtn").classList.toggle("hidden", role !== "wait");
+  setFollow(role === "go");
   initMap();
   setTimeout(() => map.invalidateSize(), 50);
   loadCache();
@@ -406,6 +430,7 @@ function initMap(){
   if (map) return;
   map = L.map("map", { zoomControl: false }).setView([14.6, 121.0], 12);
   L.control.zoom({ position: "topright" }).addTo(map);
+  map.on("dragstart", () => setFollow(false));
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, keepBuffer: 6, attribution: "&copy; OpenStreetMap contributors"
   }).addTo(map);
@@ -474,6 +499,7 @@ function subscribe(){
   onValue(ref(db, `rooms/${room}/meetup`), (s) => { meetup = s.val(); render(); saveCache(); });
   onValue(ref(db, `rooms/${room}/mode`), (s) => { mode = s.val() || "foot"; render(); saveCache(); });
   onValue(ref(db, `rooms/${room}/created`), (s) => { if (!s.exists()) endRoom("This room has ended."); });
+  initChat();
 }
 
 function endRoom(msg){
@@ -533,7 +559,10 @@ function startWatch(){
   watchId = navigator.geolocation.watchPosition((p) => {
     myPos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() };
     maybeWrite();
-    if (!fitted && Object.keys(users).length < 2) map.setView([myPos.lat, myPos.lng], 16);
+    if (follow) {
+      if (!centered) { map.setView([myPos.lat, myPos.lng], 17); centered = true; }
+      else map.panTo([myPos.lat, myPos.lng], { animate: true, duration: 0.5 });
+    } else if (!fitted && Object.keys(users).length < 2) map.setView([myPos.lat, myPos.lng], 16);
     render();
   }, (err) => {
     $("headline").textContent = err.code === 1
@@ -562,7 +591,7 @@ $("clearBtn").addEventListener("click", () => {
   if (isOffline()) return toast("Can’t clear the point while offline");
   remove(ref(db, `rooms/${room}/meetup`));
 });
-$("fitBtn").addEventListener("click", fitAll);
+$("fitBtn").addEventListener("click", () => { setFollow(false); fitAll(); });
 $("handle").addEventListener("click", () => {
   const c = $("sheet").classList.toggle("collapsed");
   $("handle").setAttribute("aria-expanded", String(!c));
@@ -597,6 +626,71 @@ function setPlacing(on){
   $("placeBtn").textContent = on ? "Tap the map…" : "Set meetup point";
   $("map").classList.toggle("placing", on);
 }
+/* ---------- chat ---------- */
+const chatSeen = new Set();
+let chatMsgs = [], chatOpen = false;
+
+function initChat(){
+  if (!store.get("mu_chatread_" + room)) store.set("mu_chatread_" + room, String(Date.now()));
+  try { JSON.parse(store.get("mu_chat_" + room) || "[]").forEach(m => { chatSeen.add(m.key); chatMsgs.push(m); }); } catch (e) {}
+  updateBadge();
+  onChildAdded(query(ref(db, `rooms/${room}/chat`), limitToLast(50)), (s) => addMessage(s.key, s.val()));
+}
+function addMessage(key, m){
+  if (!m || chatSeen.has(key)) return;
+  chatSeen.add(key);
+  chatMsgs.push({ key, ...m });
+  chatMsgs.sort((a, b) => (a.t || 0) - (b.t || 0));
+  store.set("mu_chat_" + room, JSON.stringify(chatMsgs.slice(-50)));
+  if (chatOpen) { store.set("mu_chatread_" + room, String(Date.now())); renderChat(); }
+  else {
+    updateBadge();
+    if (m.uid !== uid && Date.now() - (m.t || 0) < 8000) toast(`${m.name}: ${String(m.text).slice(0, 60)}`);
+  }
+}
+function renderChat(){
+  const list = $("chatList");
+  if (!chatMsgs.length) { list.innerHTML = `<p class="chat-empty">No messages yet. Say hi.</p>`; return; }
+  list.innerHTML = chatMsgs.map(m => {
+    const time = new Date(m.t || Date.now()).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    return `<div class="msg ${m.uid === uid ? "me" : ""}">${esc(m.text)}<small>${m.uid === uid ? "You" : esc(m.name)} · ${time}</small></div>`;
+  }).join("");
+  list.scrollTop = list.scrollHeight;
+}
+function updateBadge(){
+  const lr = Number(store.get("mu_chatread_" + room) || 0);
+  const n = chatMsgs.filter(m => m.uid !== uid && (m.t || 0) > lr).length;
+  $("chatBadge").textContent = n > 9 ? "9+" : String(n);
+  $("chatBadge").classList.toggle("hidden", n === 0);
+}
+function openChat(on){
+  chatOpen = on;
+  $("chat").classList.toggle("hidden", !on);
+  if (on) {
+    store.set("mu_chatread_" + room, String(Date.now()));
+    renderChat(); updateBadge();
+    setTimeout(() => $("chatInput").focus(), 50);
+  }
+}
+function sendChat(){
+  const text = $("chatInput").value.trim().slice(0, 300);
+  if (!text) return;
+  if (isOffline()) return toast("You’re offline. Messages can’t be sent right now.");
+  push(ref(db, `rooms/${room}/chat`), { uid, name, text, t: Date.now() }).catch(() => toast("Message not sent. Try again."));
+  $("chatInput").value = "";
+}
+$("chatBtn").addEventListener("click", () => openChat(true));
+$("chatClose").addEventListener("click", () => openChat(false));
+$("chatSend").addEventListener("click", sendChat);
+$("chatInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
+
+function setFollow(on){
+  follow = on;
+  $("followBtn").setAttribute("aria-pressed", String(on));
+  if (on && myPos && map) map.setView([myPos.lat, myPos.lng], Math.max(map.getZoom(), 16));
+}
+$("followBtn").addEventListener("click", () => setFollow(!follow));
+
 let toastTimer;
 function toast(msg){
   const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
@@ -672,6 +766,7 @@ function pinIcon(u, isMe, stale){
 function render(){
   if (!map) return;
   setSegPressed($("modeSeg"), mode);
+  $("modeSeg").classList.toggle("hidden", !(role === "go" && roles().trav && target()));
   const view = allUsers();
   const seen = new Set();
 
@@ -700,7 +795,7 @@ function render(){
   } else if (meetMarker) { map.removeLayer(meetMarker); meetMarker = null; }
   $("clearBtn").classList.toggle("hidden", !meetup);
 
-  if (!fitted && roles().list.length >= 2) { fitAll(); fitted = true; }
+  if (!fitted && roles().list.length >= 2) { if (!follow) fitAll(); fitted = true; }
 
   updateRoute();
   renderStatus();
