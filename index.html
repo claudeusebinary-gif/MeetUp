@@ -169,6 +169,12 @@
   .pin.meet{background:var(--meet);color:var(--ink);border-radius:6px;transform:rotate(45deg)}
   .pin.meet span{transform:rotate(-45deg)}
   .leaflet-tooltip{font-family:inherit;font-weight:600}
+  .pin.meet.pending{opacity:.65}
+  .proposal{background:var(--surface);border:2px solid var(--meet);border-radius:16px;padding:12px;margin:0 12px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+  .proposal p{margin:0;font-weight:600}
+  .prow{display:flex;gap:8px}
+  .prow .btn{flex:1}
+  .leaflet-control-layers{border-radius:12px!important}
   .altlabel{width:max-content;transform:translate(-50%,-50%);background:#fff;border:2px solid #6b7f8a;color:var(--ink);border-radius:999px;padding:4px 10px;font-weight:700;font-size:.85rem;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3)}
   .altlabel.sel{background:var(--go);border-color:#fff;color:#fff}
 </style>
@@ -267,6 +273,16 @@
   <div class="toast hidden" id="toast" role="status"></div>
 
   <div class="dock" id="dock">
+    <div class="proposal hidden" id="proposalBox" role="alert">
+      <p id="proposalText"></p>
+      <div class="prow" id="proposalBtns">
+        <button class="btn primary small" id="acceptBtn" type="button">Accept</button>
+        <button class="btn small" id="declineBtn" type="button">Decline</button>
+      </div>
+      <div class="prow hidden" id="proposalCancelRow">
+        <button class="btn small" id="cancelProposalBtn" type="button">Cancel request</button>
+      </div>
+    </div>
     <div class="fabs">
       <button class="fab" id="fitBtn" type="button" aria-label="Show both of us">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
@@ -386,7 +402,9 @@ if (!uid) { uid = "u" + Math.random().toString(36).slice(2, 10); store.set("mu_u
 let name = "", role = "go", room = null;
 let mode = "foot", users = {}, meetup = null;
 let place = { photo: null, note: "", host: "" };
-let map, meetMarker, fallbackLine, mainLayer, altLayer;
+let map, meetMarker, fallbackLine, mainLayer, altLayer, waitLayer;
+let proposal = null, propMarker = null;
+let lastWaitRoute = { from: null, to: null, time: 0 }, waitToken = 0, flyUntil = 0;
 const markers = {};
 const markerKeys = {};
 let routeInfo = null;            // the selected route: { latlngs, dist, dur, steps, approx }
@@ -522,16 +540,28 @@ function initMap(){
   L.control.zoom({ position: "topright" }).addTo(map);
   L.control.attribution({ position: "topleft", prefix: false }).addTo(map);
   map.on("dragstart", () => setFollow(false));
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  const osm = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, keepBuffer: 6, attribution: "&copy; OpenStreetMap contributors"
-  }).addTo(map);
+  });
+  const bases = {
+    "Street (default)": osm,
+    "Light": L.tileLayer("https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 19, maxNativeZoom: 20, attribution: "&copy; OpenStreetMap, &copy; CARTO" }),
+    "Dark": L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 19, maxNativeZoom: 20, attribution: "&copy; OpenStreetMap, &copy; CARTO" }),
+    "Satellite": L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Tiles &copy; Esri" }),
+    "Terrain": L.tileLayer("https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png", { subdomains: "abc", maxZoom: 19, maxNativeZoom: 17, attribution: "&copy; OpenStreetMap, SRTM | &copy; OpenTopoMap" })
+  };
+  (bases[store.get("mu_basemap")] || osm).addTo(map);
+  L.control.layers(bases, null, { position: "topright", collapsed: true }).addTo(map);
+  map.on("baselayerchange", (e) => store.set("mu_basemap", e.name));
   altLayer = L.layerGroup().addTo(map);     // other route options (under)
+  waitLayer = L.layerGroup().addTo(map);    // the waiting person's line
   mainLayer = L.layerGroup().addTo(map);    // chosen route (on top)
   map.on("click", (e) => {
     if (!placing) return;
-    set(ref(db, `rooms/${room}/meetup`), { lat: e.latlng.lat, lng: e.latlng.lng, by: name, t: Date.now() });
+    if (isOffline()) { setPlacing(false); return toast("Can’t send a request while offline"); }
+    set(ref(db, `rooms/${room}/proposal`), { lat: e.latlng.lat, lng: e.latlng.lng, by: name, byId: uid, t: Date.now() });
     setPlacing(false);
-    toast("Meetup point set");
+    toast("Meetup request sent. Waiting for them to accept");
   });
 }
 
@@ -590,7 +620,20 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("lightbo
 /* ---------- realtime database ---------- */
 function subscribe(){
   onValue(ref(db, `rooms/${room}/users`), (s) => { users = s.val() || {}; render(); saveCache(); });
-  onValue(ref(db, `rooms/${room}/meetup`), (s) => { meetup = s.val(); render(); saveCache(); });
+  onValue(ref(db, `rooms/${room}/meetup`), (s) => {
+    const had = !!meetup;
+    meetup = s.val(); render(); saveCache();
+    if (!had && meetup && !follow) setTimeout(fitAll, 300);   // show both people + lines
+  });
+  onValue(ref(db, `rooms/${room}/proposal`), (s) => {
+    proposal = s.val();
+    if (proposal && proposal.declined && proposal.byId === uid) {
+      toast("They declined the meetup point");
+      remove(ref(db, `rooms/${room}/proposal`)).catch(() => {});
+      proposal = null;
+    }
+    render();
+  });
   onValue(ref(db, `rooms/${room}/mode`), (s) => { mode = s.val() || "foot"; render(); saveCache(); });
   onValue(ref(db, `rooms/${room}/created`), (s) => { if (!s.exists()) endRoom("This room has ended."); });
   initChat();
@@ -654,8 +697,8 @@ function startWatch(){
     myPos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() };
     maybeWrite();
     if (follow) {
-      if (!centered) { map.setView([myPos.lat, myPos.lng], 17); centered = true; }
-      else map.panTo([myPos.lat, myPos.lng], { animate: true, duration: 0.5 });
+      if (!centered) { centered = true; flyUntil = Date.now() + 1600; map.flyTo(camPoint(myPos, 18), 18, { duration: 1.4 }); }
+      else if (Date.now() > flyUntil) map.panTo(camPoint(myPos, map.getZoom()), { animate: true, duration: 0.5 });
     } else if (!fitted && Object.keys(users).length < 2) map.setView([myPos.lat, myPos.lng], 16);
     render();
   }, (err) => {
@@ -686,6 +729,36 @@ $("clearBtn").addEventListener("click", () => {
   remove(ref(db, `rooms/${room}/meetup`));
 });
 $("fitBtn").addEventListener("click", () => { setFollow(false); fitAll(); });
+
+$("acceptBtn").addEventListener("click", () => {
+  if (!proposal || isOffline()) return toast("Can’t accept while offline");
+  set(ref(db, `rooms/${room}/meetup`), { lat: proposal.lat, lng: proposal.lng, by: proposal.by, t: Date.now() });
+  remove(ref(db, `rooms/${room}/proposal`));
+  toast("Meetup accepted");
+});
+$("declineBtn").addEventListener("click", () => {
+  if (!proposal) return;
+  set(ref(db, `rooms/${room}/proposal`), { ...proposal, declined: true });
+});
+$("cancelProposalBtn").addEventListener("click", () => {
+  remove(ref(db, `rooms/${room}/proposal`));
+});
+
+function renderProposal(){
+  const p = proposal && !proposal.declined ? proposal : null;
+  $("proposalBox").classList.toggle("hidden", !p);
+  if (!p) { if (propMarker) { map.removeLayer(propMarker); propMarker = null; } return; }
+  const mine = p.byId === uid;
+  $("proposalText").textContent = mine
+    ? "Waiting for them to accept your meetup point…"
+    : `${p.by || "Your friend"} wants to meet at the ★ point. Accept?`;
+  $("proposalBtns").classList.toggle("hidden", mine);
+  $("proposalCancelRow").classList.toggle("hidden", !mine);
+  if (!propMarker) {
+    const icon = L.divIcon({ className: "", html: `<div class="pin meet pending"><span>★</span></div>`, iconSize: [38, 38], iconAnchor: [19, 19] });
+    propMarker = L.marker([p.lat, p.lng], { icon }).addTo(map).bindTooltip("Suggested point", { direction: "top", offset: [0, -20] });
+  } else propMarker.setLatLng([p.lat, p.lng]);
+}
 
 /* bottom sheet: tap or swipe the handle */
 function setSheet(collapsed){
@@ -803,10 +876,15 @@ $("chatClose").addEventListener("click", () => openChat(false));
 $("chatSend").addEventListener("click", sendChat);
 $("chatInput").addEventListener("keydown", (e) => { if (e.key === "Enter") sendChat(); });
 
+/* Waze style: my pin sits in the lower part of the screen so I see more of what's ahead */
+function camPoint(pos, z){
+  const p = map.project([pos.lat, pos.lng], z).subtract([0, map.getSize().y * 0.2]);
+  return map.unproject(p, z);
+}
 function setFollow(on){
   follow = on;
   $("followBtn").setAttribute("aria-pressed", String(on));
-  if (on && myPos && map) map.setView([myPos.lat, myPos.lng], Math.max(map.getZoom(), 16));
+  if (on && myPos && map) { flyUntil = Date.now() + 1000; map.flyTo(camPoint(myPos, 18), 18, { duration: 0.9 }); }
 }
 $("followBtn").addEventListener("click", () => setFollow(!follow));
 
@@ -920,6 +998,8 @@ function render(){
   if (!fitted && roles().list.length >= 2) { if (!follow) fitAll(); fitted = true; }
 
   updateRoute();
+  updateWaitRoute();
+  renderProposal();
   paintRoute(false);
   renderRouteList();
   renderStatus();
@@ -1106,6 +1186,38 @@ async function updateRoute(){
       routeInfo = { approx: true, dist: haversine(from, to), dur: null, steps: [], latlngs: null };
     }                                            // otherwise: keep the last good route on the map
     updateNet(); renderStatus();
+  }
+}
+
+/* Second line: the waiting person's own route to the meetup point.
+   Blue line = person who is going, pink line = person waiting. Both phones show both. */
+async function updateWaitRoute(){
+  if (!waitLayer) return;
+  const { wait: w } = roles();
+  const to = meetup ? { lat: meetup.lat, lng: meetup.lng } : null;
+  if (!w || !to) {
+    if (!isOffline()) { waitLayer.clearLayers(); lastWaitRoute = { from: null, to: null, time: 0 }; }
+    return;
+  }
+  if (!navigator.onLine) return;
+  const from = { lat: w.lat, lng: w.lng };
+  const moved = !lastWaitRoute.from || haversine(from, lastWaitRoute.from) > 20;
+  const tMoved = !lastWaitRoute.to || haversine(to, lastWaitRoute.to) > 5;
+  if (!(moved || tMoved)) return;
+  if (Date.now() - (lastWaitRoute.time || 0) < 4000) return;
+  lastWaitRoute = { from, to, time: Date.now() };
+  const token = ++waitToken;
+  try {
+    const res = await fetch(`${ROUTE_BASE}routed-foot/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson`);
+    if (!res.ok) throw new Error("route " + res.status);
+    const data = await res.json();
+    if (token !== waitToken || !data.routes || !data.routes.length) return;
+    const pts = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+    waitLayer.clearLayers();
+    L.polyline(pts, { color: "#fff", weight: 11, opacity: .95, lineCap: "round", lineJoin: "round", interactive: false }).addTo(waitLayer);
+    L.polyline(pts, { color: "#d6336c", weight: 6, opacity: 1, lineCap: "round", lineJoin: "round", interactive: false }).addTo(waitLayer);
+  } catch (e) {
+    lastWaitRoute = { from: null, to: null, time: Date.now() + 8000 };   // retry in ~12 s
   }
 }
 
