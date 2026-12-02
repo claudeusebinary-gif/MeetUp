@@ -12,105 +12,144 @@
 <style>
   :root{
     --bg:#eef3f4; --surface:#fff; --ink:#0f1c24; --muted:#5d6e78; --line:#d5dfe3;
-    --go:#1f6feb; --wait:#d6336c; --meet:#f5b301; --ok:#12a150; --warn:#b45309; --warnbg:#fff4d6;
+    --go:#1f6feb; --gosoft:#e8f0fe; --wait:#d6336c; --meet:#f5b301; --ok:#12a150; --warn:#b45309; --warnbg:#fff4d6;
+    --shadow:0 6px 20px rgba(15,28,36,.16);
     font-family:"Familjen Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
   }
-  *{box-sizing:border-box}
-  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink)}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);overscroll-behavior:none}
   button,input{font:inherit;color:inherit}
-  button{cursor:pointer}
+  button{cursor:pointer;touch-action:manipulation}
   :focus-visible{outline:3px solid var(--meet);outline-offset:2px}
   .hidden{display:none!important}
   .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
   svg{display:block}
 
   /* ---------- screens ---------- */
-  .screen{min-height:100%;padding:max(20px,env(safe-area-inset-top)) 20px max(24px,env(safe-area-inset-bottom))}
+  .screen{min-height:100%;min-height:100dvh;padding:max(20px,env(safe-area-inset-top)) 20px max(28px,env(safe-area-inset-bottom));
+    background:radial-gradient(800px 380px at 100% -8%,#d6e9ff 0%,transparent 62%),radial-gradient(700px 380px at -10% 108%,#ffdce9 0%,transparent 60%),var(--bg)}
   .wrap{max-width:440px;margin:0 auto}
-  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;margin-bottom:36px}
-  .brand .mark{width:34px;height:34px;border-radius:10px;background:var(--ink);display:flex;align-items:center;justify-content:center}
-  h1{font-size:2.3rem;line-height:1.05;letter-spacing:-.025em;margin:0 0 10px}
-  h2{font-size:1.7rem;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
-  .lede{color:var(--muted);font-size:1.05rem;margin:0 0 28px;line-height:1.45}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;margin-bottom:30px}
+  .brand .mark{width:36px;height:36px;border-radius:11px;background:var(--ink);display:flex;align-items:center;justify-content:center}
+  h1{font-size:clamp(2rem,9vw,2.5rem);line-height:1.04;letter-spacing:-.03em;margin:0 0 12px}
+  h1 em{font-style:normal;color:var(--go)}
+  h2{font-size:1.75rem;line-height:1.1;letter-spacing:-.02em;margin:0 0 6px}
+  .lede{color:var(--muted);font-size:1.05rem;margin:0 0 26px;line-height:1.45}
 
-  .role-card{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:var(--surface);border:2px solid var(--ink);border-radius:18px;padding:18px;margin-bottom:14px}
-  .role-card:active{transform:translateY(1px)}
-  .role-card .ico{flex:none;width:56px;height:56px;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#fff}
+  .role-card{display:flex;align-items:center;gap:16px;width:100%;text-align:left;background:var(--surface);border:2px solid transparent;border-radius:22px;padding:16px;margin-bottom:14px;box-shadow:var(--shadow);min-height:92px;transition:transform .12s,border-color .12s}
+  .role-card:active{transform:scale(.985)}
+  .role-card.go:hover,.role-card.go:focus-visible{border-color:var(--go)}
+  .role-card.wait:hover,.role-card.wait:focus-visible{border-color:var(--wait)}
+  .role-card .ico{flex:none;width:58px;height:58px;border-radius:18px;display:flex;align-items:center;justify-content:center;color:#fff}
   .role-card.go .ico{background:var(--go);border-radius:50%}
   .role-card.wait .ico{background:var(--wait)}
   .role-card strong{display:block;font-size:1.3rem;margin-bottom:2px}
-  .role-card span.t{color:var(--muted);font-size:.98rem;line-height:1.35}
+  .role-card span.t{color:var(--muted);font-size:.97rem;line-height:1.35}
+  .role-card .chev{margin-left:auto;flex:none;color:var(--muted)}
+  .how{list-style:none;margin:26px 0 0;padding:0;display:grid;gap:10px}
+  .how li{display:flex;gap:12px;align-items:flex-start;color:var(--muted);line-height:1.35;font-size:.97rem}
+  .how b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;font-size:.85rem}
 
-  .back{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:6px 0;margin-bottom:22px;font-weight:600;color:var(--muted)}
+  .back{display:inline-flex;align-items:center;gap:6px;background:none;border:0;padding:10px 6px 10px 0;margin-bottom:14px;font-weight:600;color:var(--muted);min-height:44px}
   label.f{display:block;font-weight:600;margin:18px 0 6px}
-  input[type=text]{width:100%;padding:13px 14px;border:2px solid var(--line);border-radius:12px;background:#fff;font-size:1.05rem}
+  input[type=text]{width:100%;padding:14px;border:2px solid var(--line);border-radius:14px;background:#fff;font-size:1.05rem;min-height:52px}
   input[type=text]:focus{border-color:var(--ink);outline:none}
   input.code{font-size:2rem;font-weight:700;letter-spacing:.35em;text-align:center;text-transform:uppercase;padding:14px 10px 14px 24px}
-  .photo-drop{display:flex;align-items:center;justify-content:center;min-height:170px;border:2px dashed #8fa1aa;border-radius:16px;background:#fff;overflow:hidden;cursor:pointer;text-align:center;padding:14px;position:relative}
+  .photo-drop{display:flex;align-items:center;justify-content:center;min-height:180px;border:2px dashed #8fa1aa;border-radius:18px;background:#fff;overflow:hidden;cursor:pointer;text-align:center;padding:14px;position:relative}
   .photo-drop:focus-within{border-color:var(--ink)}
   .photo-drop img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   .photo-drop .hint{display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted)}
   .photo-drop .hint b{color:var(--ink)}
   .photo-drop .hint small{max-width:260px;line-height:1.35}
-  .retake{position:absolute;right:10px;bottom:10px;background:rgba(15,28,36,.85);color:#fff;border-radius:999px;padding:6px 12px;font-size:.9rem;font-weight:600}
+  .retake{position:absolute;right:10px;bottom:10px;background:rgba(15,28,36,.85);color:#fff;border-radius:999px;padding:7px 14px;font-size:.9rem;font-weight:600}
   .help{color:var(--muted);font-size:.93rem;margin:6px 0 0}
   .err{color:#b42318;font-weight:600;min-height:1.3em;margin:14px 0 0}
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:12px;border:2px solid var(--ink);background:#fff;font-weight:600}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:14px;border:2px solid var(--ink);background:#fff;font-weight:600;min-height:48px}
+  .btn:active{transform:scale(.98)}
   .btn.primary{background:var(--ink);color:#fff}
-  .btn.block{width:100%;margin-top:10px;font-size:1.05rem;padding:15px}
-  .btn.small{padding:9px 12px;font-size:.93rem;border-radius:10px}
+  .btn.block{width:100%;margin-top:10px;font-size:1.05rem;padding:15px;min-height:54px}
+  .btn.small{padding:10px 12px;font-size:.95rem;border-radius:12px;min-height:46px}
   .btn[disabled]{opacity:.5;cursor:wait}
-  .btn[aria-pressed=true]{background:var(--meet)}
+  .btn[aria-pressed=true]{background:var(--meet);border-color:var(--ink)}
 
   /* ---------- map screen ---------- */
-  #app{position:fixed;inset:0}
+  #app{position:fixed;inset:0;height:100dvh}
   #map{position:absolute;inset:0;background:#dfe6e8}
   #map.placing{cursor:crosshair}
+  .leaflet-top.leaflet-left{top:calc(60px + env(safe-area-inset-top,0px))}
+  .leaflet-top.leaflet-right{top:calc(60px + env(safe-area-inset-top,0px))}
+  .leaflet-control-attribution{font-size:10px;opacity:.85}
+  @media (pointer:coarse){.leaflet-control-zoom{display:none}}
+
   .topbar{position:absolute;z-index:1000;top:calc(10px + env(safe-area-inset-top,0px));left:10px;right:10px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none;max-width:560px;margin:0 auto}
   .topbar>*{pointer-events:auto}
-  .chip{display:flex;align-items:center;gap:8px;background:var(--surface);border:2px solid var(--ink);border-radius:999px;padding:7px 14px;font-weight:600;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+  .chip{display:flex;align-items:center;gap:8px;background:var(--surface);border:0;border-radius:999px;padding:0 14px;min-height:44px;font-weight:600;box-shadow:var(--shadow)}
   .chip b{letter-spacing:.12em}
+  .chip.leave{color:#b42318}
   .rdot{width:12px;height:12px;border-radius:50%}
   .rdot.go{background:var(--go)} .rdot.wait{background:var(--wait);border-radius:3px}
-  .pill{display:flex;align-items:center;gap:7px;background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:600;font-size:.9rem;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+  .pill{display:flex;align-items:center;gap:7px;background:var(--surface);border-radius:999px;padding:0 12px;min-height:44px;font-weight:600;font-size:.9rem;box-shadow:var(--shadow)}
   .cdot{width:9px;height:9px;border-radius:50%;background:var(--ok)}
   .pill.off .cdot{background:#e08a00}
-  .banner{position:absolute;z-index:1000;left:10px;right:10px;top:calc(62px + env(safe-area-inset-top,0px));max-width:560px;margin:0 auto;background:var(--warnbg);border:2px solid #e0a100;color:#5b3a00;border-radius:12px;padding:9px 12px;font-weight:500;font-size:.95rem;line-height:1.35}
-  .toast{position:absolute;z-index:1200;left:50%;transform:translateX(-50%);top:calc(120px + env(safe-area-inset-top,0px));background:var(--ink);color:#fff;padding:9px 14px;border-radius:10px;font-weight:500;max-width:90%;text-align:center}
+  .banner{position:absolute;z-index:1000;left:10px;right:10px;top:calc(62px + env(safe-area-inset-top,0px));max-width:560px;margin:0 auto;background:var(--warnbg);border:2px solid #e0a100;color:#5b3a00;border-radius:14px;padding:9px 12px;font-weight:500;font-size:.95rem;line-height:1.35}
+  .toast{position:absolute;z-index:1200;left:50%;transform:translateX(-50%);top:calc(112px + env(safe-area-inset-top,0px));background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:500;max-width:90%;text-align:center;box-shadow:var(--shadow)}
 
-  .sheet{position:absolute;z-index:1000;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:0 -8px 28px rgba(15,28,36,.22);padding:4px 16px calc(14px + env(safe-area-inset-bottom,0px));max-height:68vh;overflow:auto}
-  .handle{display:block;width:100%;background:none;border:0;padding:10px 0 8px}
-  .handle::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto}
-  .headline{font-size:1.45rem;font-weight:700;letter-spacing:-.015em;line-height:1.15;margin:0 0 4px}
+  /* dock = floating buttons + bottom sheet */
+  .dock{position:absolute;z-index:1000;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+  .dock>*{pointer-events:auto}
+  .fabs{align-self:flex-end;display:flex;flex-direction:column;gap:10px;margin-right:12px}
+  .fab{width:50px;height:50px;border-radius:50%;border:0;background:var(--surface);box-shadow:var(--shadow);display:flex;align-items:center;justify-content:center}
+  .fab:active{transform:scale(.94)}
+  .fab[aria-pressed=true]{background:var(--go);color:#fff}
+
+  .sheet{background:var(--surface);border-radius:26px 26px 0 0;box-shadow:0 -8px 28px rgba(15,28,36,.22);padding:0 16px calc(14px + env(safe-area-inset-bottom,0px));max-height:62vh;max-height:62dvh;overflow:auto;overscroll-behavior:contain}
+  .handle{display:block;width:100%;background:none;border:0;padding:14px 0 10px;touch-action:none}
+  .handle::before{content:"";display:block;width:46px;height:5px;border-radius:3px;background:#c4d0d6;margin:0 auto}
+  .headline{font-size:1.5rem;font-weight:700;letter-spacing:-.02em;line-height:1.15;margin:0 0 4px}
   .sub{color:var(--muted);margin:0 0 12px;line-height:1.35}
+  .bar{height:8px;border-radius:4px;background:#e3eaed;margin:0 0 14px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--go),#4f9bff);border-radius:4px;transition:width .6s ease}
   .sheet.collapsed .more{display:none}
-  .now{margin:0 0 12px;padding:11px 13px;background:#e8f0fe;border-radius:12px;font-weight:500;line-height:1.3}
+  .now{margin:0 0 12px;padding:12px 14px;background:var(--gosoft);border-radius:14px;font-weight:500;line-height:1.3}
   .now b{color:var(--go)}
   .now.off{background:var(--warnbg)}
-  .place{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--bg);border:0;border-radius:14px;padding:8px;margin:0 0 12px}
-  .place img{width:76px;height:76px;object-fit:cover;border-radius:10px;flex:none;background:var(--line)}
+
+  .place{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:var(--bg);border:0;border-radius:16px;padding:8px;margin:0 0 12px}
+  .place img{width:80px;height:80px;object-fit:cover;border-radius:12px;flex:none;background:var(--line)}
   .place b{display:block;margin-bottom:2px}
   .place small{color:var(--muted);line-height:1.3;display:block}
-  .seg{display:grid;border:2px solid var(--ink);border-radius:12px;overflow:hidden;background:#fff;margin-bottom:10px}
+
+  .seg{display:grid;border-radius:14px;overflow:hidden;background:var(--bg);margin-bottom:10px;padding:4px;gap:4px}
   .seg.three{grid-template-columns:1fr 1fr 1fr}
-  .seg button{border:0;background:transparent;padding:10px 6px;font-weight:600}
-  .seg button+button{border-left:2px solid var(--ink)}
+  .seg button{border:0;background:transparent;padding:11px 6px;font-weight:600;border-radius:11px;min-height:46px}
   .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
-  .actions{display:flex;flex-wrap:wrap;gap:8px}
+
+  .routes{display:flex;gap:8px;overflow-x:auto;margin:0 0 4px;padding:2px 0 6px;scroll-snap-type:x proximity}
+  .ropt{flex:1 0 auto;min-width:118px;text-align:left;border:2px solid var(--line);background:#fff;border-radius:14px;padding:9px 12px;scroll-snap-align:start;line-height:1.2}
+  .ropt small{display:block;color:var(--muted);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.04em}
+  .ropt b{display:block;font-size:1.15rem}
+  .ropt span{color:var(--muted);font-size:.92rem}
+  .ropt[aria-pressed=true]{border-color:var(--go);background:var(--gosoft)}
+  .ropt[aria-pressed=true] small{color:var(--go)}
+  .rhint{margin:0 0 12px;color:var(--muted);font-size:.9rem}
+
+  .actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .actions .btn{width:100%}
+  .actions .btn svg{flex:none}
   details{margin-top:12px}
-  summary{cursor:pointer;font-weight:600}
+  summary{cursor:pointer;font-weight:600;min-height:40px;display:flex;align-items:center}
   ol.steps{margin:8px 0 0;padding-left:22px;color:var(--muted)}
-  ol.steps li{margin:5px 0}
+  ol.steps li{margin:6px 0;line-height:1.35}
 
   #lightbox{position:fixed;inset:0;z-index:3000;background:rgba(10,16,20,.94);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:16px}
-  #lightbox img{max-width:100%;max-height:78vh;border-radius:12px}
+  #lightbox img{max-width:100%;max-height:78vh;border-radius:14px}
 
   /* ---------- chat ---------- */
   .badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--wait);color:#fff;font-size:.8rem}
-  .chat{position:fixed;z-index:2000;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;height:70vh;background:var(--surface);border-radius:22px 22px 0 0;box-shadow:0 -8px 28px rgba(15,28,36,.3);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
-  .chat-head{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:2px solid var(--line)}
+  .chat{position:fixed;z-index:2000;left:0;right:0;bottom:var(--kb,0px);margin:0 auto;max-width:560px;height:min(72vh,640px);height:min(72dvh,640px);max-height:calc(100dvh - var(--kb,0px) - 12px);background:var(--surface);border-radius:26px 26px 0 0;box-shadow:0 -8px 28px rgba(15,28,36,.3);display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .chat-head{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;border-bottom:2px solid var(--line)}
   .chat-list{flex:1;overflow:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px}
-  .msg{max-width:80%;padding:8px 12px;border-radius:14px;background:var(--bg);line-height:1.3;overflow-wrap:anywhere}
+  .msg{max-width:82%;padding:9px 13px;border-radius:16px;background:var(--bg);line-height:1.3;overflow-wrap:anywhere}
   .msg.me{align-self:flex-end;background:var(--go);color:#fff}
   .msg small{display:block;opacity:.7;font-size:.78rem;margin-top:2px}
   .chat-empty{color:var(--muted);text-align:center;margin:auto}
@@ -118,15 +157,20 @@
   .chat-form input{flex:1;min-width:0}
 
   /* ---------- map pins ---------- */
-  .pin{width:36px;height:36px;border:3px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.45)}
+  .pin{position:relative;width:38px;height:38px;border:3px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.45)}
   .pin.go{background:var(--go);border-radius:50%}
-  .pin.wait{background:var(--wait);border-radius:10px}
-  .pin.me.go{box-shadow:0 0 0 6px rgba(31,111,235,.28),0 2px 8px rgba(0,0,0,.45)}
-  .pin.me.wait{box-shadow:0 0 0 6px rgba(214,51,108,.28),0 2px 8px rgba(0,0,0,.45)}
+  .pin.wait{background:var(--wait);border-radius:11px}
+  .pin.me::after{content:"";position:absolute;inset:-6px;border-radius:inherit;border:3px solid currentColor;opacity:0;animation:pulse 2s ease-out infinite}
+  .pin.me.go::after{color:var(--go)}
+  .pin.me.wait::after{color:var(--wait)}
+  @keyframes pulse{0%{transform:scale(.8);opacity:.7}100%{transform:scale(1.7);opacity:0}}
+  @media (prefers-reduced-motion:reduce){.pin.me::after{animation:none}.bar i{transition:none}}
   .pin.stale{opacity:.55}
-  .pin.meet{background:var(--meet);color:var(--ink);border-radius:5px;transform:rotate(45deg)}
+  .pin.meet{background:var(--meet);color:var(--ink);border-radius:6px;transform:rotate(45deg)}
   .pin.meet span{transform:rotate(-45deg)}
   .leaflet-tooltip{font-family:inherit;font-weight:600}
+  .altlabel{width:max-content;transform:translate(-50%,-50%);background:#fff;border:2px solid #6b7f8a;color:var(--ink);border-radius:999px;padding:4px 10px;font-weight:700;font-size:.85rem;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.3)}
+  .altlabel.sel{background:var(--go);border-color:#fff;color:#fff}
 </style>
 </head>
 <body>
@@ -138,17 +182,25 @@
       <span class="mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
       Meetup
     </div>
-    <h1>Find each other without the calls.</h1>
-    <p class="lede">Share live locations, follow the route, and spot the place from a photo.</p>
+    <h1>Find each other <em>without the calls.</em></h1>
+    <p class="lede">Share live locations, follow the best route, and spot the place from a photo.</p>
 
     <button class="role-card go" type="button" data-open="goForm">
       <span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg></span>
       <span><strong>I’ll go</strong><span class="t">Enter the room code and follow the route.</span></span>
+      <svg class="chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
     </button>
     <button class="role-card wait" type="button" data-open="waitForm">
       <span class="ico"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/></svg></span>
       <span><strong>I’ll wait</strong><span class="t">Add a photo of your place, then share the code.</span></span>
+      <svg class="chev" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>
     </button>
+
+    <ul class="how">
+      <li><b>1</b><span>The person waiting makes a room and shares the 5-letter code.</span></li>
+      <li><b>2</b><span>The person coming joins and gets the closest route, live.</span></li>
+      <li><b>3</b><span>Tap another line on the map any time to change the way you go.</span></li>
+    </ul>
   </div>
 </main>
 
@@ -209,44 +261,66 @@
       <span class="rdot" id="roleDot"></span><span>Room <b id="roomCode"></b></span>
     </button>
     <span class="pill" id="connPill"><span class="cdot"></span><span id="connText">Live</span></span>
-    <button class="chip" id="leaveBtn" type="button">Leave</button>
+    <button class="chip leave" id="leaveBtn" type="button">Leave</button>
   </div>
   <div id="netBanner" class="banner hidden" role="status"></div>
   <div class="toast hidden" id="toast" role="status"></div>
 
-  <section class="sheet" id="sheet" aria-live="polite">
-    <button class="handle" id="handle" type="button" aria-label="Collapse or expand panel" aria-expanded="true"></button>
-    <p class="headline" id="headline">Getting your location…</p>
-    <p class="sub" id="sub"></p>
-    <div class="more">
-      <div class="now hidden" id="now"></div>
-
-      <button class="place hidden" id="placeCard" type="button">
-        <img id="placeImg" alt="Photo of the meeting place">
-        <span><b id="placeTitle"></b><small id="placeNote"></small><small>Tap to enlarge</small></span>
+  <div class="dock" id="dock">
+    <div class="fabs">
+      <button class="fab" id="fitBtn" type="button" aria-label="Show both of us">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
       </button>
-
-      <div class="seg three" id="modeSeg" aria-label="Travel mode">
-        <button type="button" data-mode="foot" aria-pressed="true">Walk</button>
-        <button type="button" data-mode="bike" aria-pressed="false">Bike</button>
-        <button type="button" data-mode="car" aria-pressed="false">Drive</button>
-      </div>
-
-      <div class="actions">
-        <button class="btn small" id="placeBtn" type="button" aria-pressed="false">Set meetup point</button>
-        <button class="btn small hidden" id="clearBtn" type="button">Clear point</button>
-        <button class="btn small" id="chatBtn" type="button">Chat <span class="badge hidden" id="chatBadge">0</span></button>
-        <button class="btn small" id="followBtn" type="button" aria-pressed="false">Follow me</button>
-        <button class="btn small" id="fitBtn" type="button">Show both</button>
-        <button class="btn small primary hidden" id="shareBtn" type="button">Share code</button>
-      </div>
-
-      <details id="stepsBox" class="hidden">
-        <summary>All directions</summary>
-        <ol class="steps" id="steps"></ol>
-      </details>
+      <button class="fab" id="followBtn" type="button" aria-pressed="false" aria-label="Follow my location">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.5"/><circle cx="12" cy="12" r="8"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3"/></svg>
+      </button>
     </div>
-  </section>
+
+    <section class="sheet" id="sheet" aria-live="polite">
+      <button class="handle" id="handle" type="button" aria-label="Collapse or expand panel" aria-expanded="true"></button>
+      <p class="headline" id="headline">Getting your location…</p>
+      <p class="sub" id="sub"></p>
+      <div class="bar hidden" id="barWrap"><i id="bar"></i></div>
+      <div class="more">
+        <div class="now hidden" id="now"></div>
+
+        <div class="seg three" id="modeSeg" aria-label="Travel mode">
+          <button type="button" data-mode="foot" aria-pressed="true">🚶 Walk</button>
+          <button type="button" data-mode="bike" aria-pressed="false">🚲 Bike</button>
+          <button type="button" data-mode="car" aria-pressed="false">🚗 Drive</button>
+        </div>
+
+        <div class="routes hidden" id="routeList" aria-label="Route options"></div>
+        <p class="rhint hidden" id="routeHint">Closest way is picked for you. Tap another card or a grey line on the map to change it.</p>
+
+        <button class="place hidden" id="placeCard" type="button">
+          <img id="placeImg" alt="Photo of the meeting place">
+          <span><b id="placeTitle"></b><small id="placeNote"></small><small>Tap to enlarge</small></span>
+        </button>
+
+        <div class="actions">
+          <button class="btn small" id="placeBtn" type="button" aria-pressed="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/></svg>
+            <span id="placeLbl">Set meetup point</span>
+          </button>
+          <button class="btn small hidden" id="clearBtn" type="button">Clear point</button>
+          <button class="btn small" id="chatBtn" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
+            Chat <span class="badge hidden" id="chatBadge">0</span>
+          </button>
+          <button class="btn small primary hidden" id="shareBtn" type="button">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3M7 8l5-5 5 5"/><path d="M5 13v7h14v-7"/></svg>
+            Share code
+          </button>
+        </div>
+
+        <details id="stepsBox" class="hidden">
+          <summary>All directions</summary>
+          <ol class="steps" id="steps"></ol>
+        </details>
+      </div>
+    </section>
+  </div>
 </div>
 
 <section id="chat" class="chat hidden" aria-label="Chat">
@@ -291,6 +365,16 @@ const store = {
 };
 const wait = (ms) => new Promise(r => setTimeout(r, ms));
 
+/* keyboard-aware chat on phones */
+if (window.visualViewport) {
+  const f = () => {
+    const kb = Math.max(0, window.innerHeight - window.visualViewport.height - window.visualViewport.offsetTop);
+    document.documentElement.style.setProperty("--kb", kb + "px");
+  };
+  window.visualViewport.addEventListener("resize", f);
+  window.visualViewport.addEventListener("scroll", f);
+}
+
 /* ---------- state ---------- */
 let uid = store.get("mu_uid");
 if (!uid) { uid = "u" + Math.random().toString(36).slice(2, 10); store.set("mu_uid", uid); }
@@ -298,10 +382,12 @@ if (!uid) { uid = "u" + Math.random().toString(36).slice(2, 10); store.set("mu_u
 let name = "", role = "go", room = null;
 let mode = "foot", users = {}, meetup = null;
 let place = { photo: null, note: "", host: "" };
-let map, meetMarker, routeLine, fallbackLine;
+let map, meetMarker, fallbackLine, mainLayer, altLayer;
 const markers = {};
 const markerKeys = {};
-let routeInfo = null;            // { latlngs, dist, dur, steps, approx }
+let routeInfo = null;            // the selected route: { latlngs, dist, dur, steps, approx }
+let routeAlts = [], routeSel = 0, userPick = null;   // all route options, which one is chosen, and the user's own choice
+let lastPaint = { ref: null, lat: 0, lng: 0 };
 let lastRoute = { from: null, to: null, mode: null, time: 0 };
 let routeToken = 0, routeFailed = false;
 let placing = false, fitted = false, follow = false, centered = false;
@@ -428,12 +514,15 @@ async function enter(code, r, n){
 
 function initMap(){
   if (map) return;
-  map = L.map("map", { zoomControl: false }).setView([14.6, 121.0], 12);
+  map = L.map("map", { zoomControl: false, attributionControl: false }).setView([14.6, 121.0], 12);
   L.control.zoom({ position: "topright" }).addTo(map);
+  L.control.attribution({ position: "topleft", prefix: false }).addTo(map);
   map.on("dragstart", () => setFollow(false));
   L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19, keepBuffer: 6, attribution: "&copy; OpenStreetMap contributors"
   }).addTo(map);
+  altLayer = L.layerGroup().addTo(map);     // other route options (under)
+  mainLayer = L.layerGroup().addTo(map);    // chosen route (on top)
   map.on("click", (e) => {
     if (!placing) return;
     set(ref(db, `rooms/${room}/meetup`), { lat: e.latlng.lat, lng: e.latlng.lng, by: name, t: Date.now() });
@@ -463,7 +552,8 @@ function loadCache(){
     users = c.users || {}; meetup = c.meetup || null; mode = c.mode || "foot";
     if (c.route && c.route.latlngs) {
       routeInfo = { ...c.route, approx: false };
-      drawRoute(routeInfo.latlngs);
+      routeAlts = [routeInfo]; routeSel = 0;
+      paintRoute(true);
       renderSteps();
     }
   } catch (e) {}
@@ -592,10 +682,24 @@ $("clearBtn").addEventListener("click", () => {
   remove(ref(db, `rooms/${room}/meetup`));
 });
 $("fitBtn").addEventListener("click", () => { setFollow(false); fitAll(); });
+
+/* bottom sheet: tap or swipe the handle */
+function setSheet(collapsed){
+  $("sheet").classList.toggle("collapsed", collapsed);
+  $("handle").setAttribute("aria-expanded", String(!collapsed));
+}
+let swipeY = null, swiped = false;
+$("handle").addEventListener("touchstart", (e) => { swipeY = e.touches[0].clientY; swiped = false; }, { passive: true });
+$("handle").addEventListener("touchend", (e) => {
+  if (swipeY == null) return;
+  const dy = e.changedTouches[0].clientY - swipeY; swipeY = null;
+  if (Math.abs(dy) > 24) { swiped = true; setSheet(dy > 0); }
+}, { passive: true });
 $("handle").addEventListener("click", () => {
-  const c = $("sheet").classList.toggle("collapsed");
-  $("handle").setAttribute("aria-expanded", String(!c));
+  if (swiped) { swiped = false; return; }
+  setSheet(!$("sheet").classList.contains("collapsed"));
 });
+
 $("roomChip").addEventListener("click", async () => {
   try { await navigator.clipboard.writeText(room); toast("Room code copied"); } catch (e) { toast("Room code: " + room); }
 });
@@ -623,9 +727,11 @@ $("lbClose").addEventListener("click", () => $("lightbox").classList.add("hidden
 function setPlacing(on){
   placing = on;
   $("placeBtn").setAttribute("aria-pressed", String(on));
-  $("placeBtn").textContent = on ? "Tap the map…" : "Set meetup point";
+  $("placeLbl").textContent = on ? "Tap the map…" : "Set meetup point";
   $("map").classList.toggle("placing", on);
+  if (on) setSheet(true);
 }
+
 /* ---------- chat ---------- */
 const chatSeen = new Set();
 let chatMsgs = [], chatOpen = false;
@@ -725,7 +831,10 @@ function fitAll(){
   const pts = roles().list.map(u => [u.lat, u.lng]);
   if (meetup) pts.push([meetup.lat, meetup.lng]);
   if (!pts.length) return;
-  if (pts.length === 1) map.setView(pts[0], 16); else map.fitBounds(pts, { padding: [70, 70], maxZoom: 17 });
+  const pad = window.innerWidth < 600 ? [50, 50] : [70, 70];
+  const bottom = $("sheet").classList.contains("collapsed") ? 130 : Math.min(window.innerHeight * 0.5, 340);
+  if (pts.length === 1) map.setView(pts[0], 16);
+  else map.fitBounds(pts, { paddingTopLeft: [pad[0], pad[1] + 40], paddingBottomRight: [pad[0], bottom], maxZoom: 17 });
 }
 
 /* ---------- geometry ---------- */
@@ -753,13 +862,13 @@ function along(latlngs, pos){
   }
   let rem = (seg[best.i] || 0) * (1 - best.t);
   for (let j = best.i + 1; j < seg.length; j++) rem += seg[j];
-  return { remaining: rem, total: total || 1, off: best.d, covered: total - rem };
+  return { remaining: rem, total: total || 1, off: best.d, covered: total - rem, i: best.i };
 }
 
 /* ---------- rendering ---------- */
 function pinIcon(u, isMe, stale){
   const initial = esc((u.name || "?").trim().charAt(0).toUpperCase());
-  return L.divIcon({ className: "", iconSize: [36, 36], iconAnchor: [18, 18],
+  return L.divIcon({ className: "", iconSize: [38, 38], iconAnchor: [19, 19],
     html: `<div class="pin ${u.role === "wait" ? "wait" : "go"} ${isMe ? "me" : ""} ${stale ? "stale" : ""}">${initial}</div>` });
 }
 
@@ -779,7 +888,7 @@ function render(){
     const key = [u.name, u.role, isMe, stale].join("|");
     if (!markers[id]) {
       markers[id] = L.marker([u.lat, u.lng], { icon: pinIcon(u, isMe, stale), zIndexOffset: isMe ? 1000 : 500 })
-        .addTo(map).bindTooltip(label, { direction: "top", offset: [0, -18] });
+        .addTo(map).bindTooltip(label, { direction: "top", offset: [0, -20] });
       markerKeys[id] = key;
     } else {
       markers[id].setLatLng([u.lat, u.lng]).setTooltipContent(label);
@@ -789,8 +898,8 @@ function render(){
   for (const id of Object.keys(markers)) if (!seen.has(id)) { map.removeLayer(markers[id]); delete markers[id]; delete markerKeys[id]; }
 
   if (meetup) {
-    const icon = L.divIcon({ className: "", html: `<div class="pin meet"><span>★</span></div>`, iconSize: [36, 36], iconAnchor: [18, 18] });
-    if (!meetMarker) meetMarker = L.marker([meetup.lat, meetup.lng], { icon }).addTo(map).bindTooltip("Meetup point", { direction: "top", offset: [0, -18] });
+    const icon = L.divIcon({ className: "", html: `<div class="pin meet"><span>★</span></div>`, iconSize: [38, 38], iconAnchor: [19, 19] });
+    if (!meetMarker) meetMarker = L.marker([meetup.lat, meetup.lng], { icon }).addTo(map).bindTooltip("Meetup point", { direction: "top", offset: [0, -20] });
     else meetMarker.setLatLng([meetup.lat, meetup.lng]);
   } else if (meetMarker) { map.removeLayer(meetMarker); meetMarker = null; }
   $("clearBtn").classList.toggle("hidden", !meetup);
@@ -798,6 +907,8 @@ function render(){
   if (!fitted && roles().list.length >= 2) { if (!follow) fitAll(); fitted = true; }
 
   updateRoute();
+  paintRoute(false);
+  renderRouteList();
   renderStatus();
   renderPlace();
 }
@@ -807,17 +918,133 @@ function setSegPressed(seg, value){
 }
 
 /* ---------- routing ---------- */
-function drawRoute(latlngs){
-  if (fallbackLine) { map.removeLayer(fallbackLine); fallbackLine = null; }
-  if (routeLine) routeLine.setLatLngs(latlngs);
-  else routeLine = L.polyline(latlngs, { color: "#1f6feb", weight: 6, opacity: .9 }).addTo(map);
+/* Draws the chosen route: grey dashed = already walked, white-edged blue = still ahead (starts at the goer). */
+function paintRoute(force){
+  if (!map || !mainLayer) return;
+  const { trav } = roles();
+  if (!force && lastPaint.ref === routeInfo && trav && haversine(trav, lastPaint) < 4) return;
+  lastPaint = { ref: routeInfo, lat: trav ? trav.lat : 0, lng: trav ? trav.lng : 0 };
+  mainLayer.clearLayers();
+  if (!routeInfo || routeInfo.approx || !routeInfo.latlngs) return;
+  const pts = routeInfo.latlngs;
+  let ahead = pts, done = null;
+  if (trav) {
+    const a = along(pts, trav);
+    if (a.off < 80) {
+      ahead = [[trav.lat, trav.lng]].concat(pts.slice(a.i + 1));
+      done = pts.slice(0, a.i + 1).concat([[trav.lat, trav.lng]]);
+    }
+  }
+  if (done && done.length > 1) L.polyline(done, { color: "#8fa1aa", weight: 5, opacity: .85, dashArray: "2 10", lineCap: "round", interactive: false }).addTo(mainLayer);
+  L.polyline(ahead, { color: "#fff", weight: 11, opacity: .95, lineCap: "round", lineJoin: "round", interactive: false }).addTo(mainLayer);
+  L.polyline(ahead, { color: "#1f6feb", weight: 6, opacity: 1, lineCap: "round", lineJoin: "round", interactive: false }).addTo(mainLayer);
 }
+
+/* Other route options: grey lines you can tap, each with a time label */
+function drawAlts(){
+  if (!altLayer) return;
+  altLayer.clearLayers();
+  if (role !== "go" || routeAlts.length < 2) return;
+  routeAlts.forEach((r, i) => {
+    const sel = i === routeSel;
+    if (!sel) {
+      L.polyline(r.latlngs, { color: "#6b7f8a", weight: 6, opacity: .8, lineCap: "round", lineJoin: "round", interactive: false }).addTo(altLayer);
+      L.polyline(r.latlngs, { color: "#000", weight: 28, opacity: 0, bubblingMouseEvents: false })
+        .on("click", (ev) => { if (placing) map.fire("click", { latlng: ev.latlng }); else selectRoute(i); })
+        .addTo(altLayer);
+    }
+    L.marker(distinctPoint(i), {
+      icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<div class="altlabel${sel ? " sel" : ""}">${fmtTime(r.dur)}</div>` }),
+      zIndexOffset: sel ? 300 : 200, keyboard: false
+    }).on("click", () => selectRoute(i)).addTo(altLayer);
+  });
+}
+
+/* a point on route i that is far from the other options (used for labels and to remember the user's choice) */
+function distinctPoint(i){
+  const r = routeAlts[i].latlngs;
+  const mid = r[Math.floor(r.length / 2)];
+  const others = [];
+  routeAlts.forEach((o, j) => { if (j !== i) o.latlngs.forEach((c, k) => { if (k % 4 === 0) others.push(c); }); });
+  if (!others.length) return mid;
+  let best = mid, bd = -1;
+  const step = Math.max(1, Math.floor(r.length / 40));
+  for (let k = 0; k < r.length; k += step) {
+    const p = { lat: r[k][0], lng: r[k][1] };
+    let m = Infinity;
+    for (const o of others) { const d = haversine(p, { lat: o[0], lng: o[1] }); if (d < m) m = d; }
+    if (m > bd) { bd = m; best = r[k]; }
+  }
+  return best;
+}
+function nearestDist(ll, pt){
+  let m = Infinity; const p = { lat: pt[0], lng: pt[1] };
+  for (const c of ll) { const d = haversine(p, { lat: c[0], lng: c[1] }); if (d < m) m = d; }
+  return m;
+}
+
+/* The system picks the closest way: shortest distance on foot or bike, fastest by car. */
+function autoIdx(routes){
+  const key = (r) => mode === "car" ? r.dur : r.dist;
+  let b = 0; routes.forEach((r, i) => { if (key(r) < key(routes[b])) b = i; });
+  return b;
+}
+function pickRoute(routes){
+  if (userPick) {
+    let bi = -1, bd = Infinity;
+    routes.forEach((r, i) => { const d = nearestDist(r.latlngs, userPick); if (d < bd) { bd = d; bi = i; } });
+    if (bd < 60) return bi;
+    userPick = null;
+  }
+  return autoIdx(routes);
+}
+
+function selectRoute(i){
+  if (i === routeSel || !routeAlts[i]) return;
+  routeSel = i; userPick = distinctPoint(i);
+  applyRoute();
+  toast(`Route changed · ${fmtTime(routeAlts[i].dur)}, ${fmtDist(routeAlts[i].dist)}`);
+}
+
+function applyRoute(){
+  const r = routeAlts[routeSel]; if (!r) return;
+  routeInfo = { latlngs: r.latlngs, dist: r.dist, dur: r.dur, steps: r.steps, approx: false };
+  routeFailed = false;
+  if (fallbackLine) { map.removeLayer(fallbackLine); fallbackLine = null; }
+  drawAlts(); paintRoute(true);
+  renderSteps(); renderRouteList(); saveCache(true); updateNet(); renderStatus();
+}
+
 function clearRoute(){
-  if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+  if (mainLayer) mainLayer.clearLayers();
+  if (altLayer) altLayer.clearLayers();
   if (fallbackLine) { map.removeLayer(fallbackLine); fallbackLine = null; }
-  routeInfo = null; lastRoute = { from: null, to: null, mode: null, time: 0 };
-  renderSteps();
+  routeInfo = null; routeAlts = []; routeSel = 0; userPick = null;
+  lastRoute = { from: null, to: null, mode: null, time: 0 };
+  lastPaint = { ref: null, lat: 0, lng: 0 };
+  renderSteps(); renderRouteList();
 }
+
+function renderRouteList(){
+  const box = $("routeList"), hint = $("routeHint");
+  const show = role === "go" && routeAlts.length > 1 && routeInfo && !routeInfo.approx;
+  box.classList.toggle("hidden", !show); hint.classList.toggle("hidden", !show);
+  if (!show) { box.innerHTML = ""; return; }
+  const minD = Math.min(...routeAlts.map(r => r.dist)), minT = Math.min(...routeAlts.map(r => r.dur));
+  const auto = autoIdx(routeAlts);
+  box.innerHTML = routeAlts.map((r, i) => {
+    let tag = `Option ${i + 1}`;
+    if (r.dist === minD && r.dur === minT) tag = "Best";
+    else if (r.dist === minD) tag = "Shortest";
+    else if (r.dur === minT) tag = "Fastest";
+    if (i === auto && !userPick) tag += " · picked";
+    return `<button type="button" class="ropt" data-i="${i}" aria-pressed="${i === routeSel}"><small>${tag}</small><b>${fmtTime(r.dur)}</b><span>${fmtDist(r.dist)}</span></button>`;
+  }).join("");
+}
+$("routeList").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  selectRoute(Number(b.dataset.i));
+});
 
 async function updateRoute(){
   const { trav } = roles();
@@ -832,9 +1059,11 @@ async function updateRoute(){
   if (!(moved || targetMoved || modeChanged)) return;
   if (!modeChanged && !targetMoved && Date.now() - lastRoute.time < 4000) return;
 
+  if (modeChanged || (lastRoute.to && haversine(to, lastRoute.to) > 40)) userPick = null;   // new trip: forget manual choice
+
   lastRoute = { from, to: { lat: to.lat, lng: to.lng }, mode, time: Date.now() };
   const token = ++routeToken;
-  const url = `${ROUTE_BASE}routed-${mode}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true`;
+  const url = `${ROUTE_BASE}routed-${mode}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true&alternatives=true`;
 
   try {
     const res = await fetch(url);
@@ -842,11 +1071,12 @@ async function updateRoute(){
     const data = await res.json();
     if (token !== routeToken) return;
     if (!data.routes || !data.routes.length) throw new Error("no route");
-    const r = data.routes[0];
-    const latlngs = r.geometry.coordinates.map(c => [c[1], c[0]]);
-    routeInfo = { latlngs, dist: r.distance, dur: r.duration, steps: (r.legs[0] && r.legs[0].steps) || [], approx: false };
-    routeFailed = false;
-    drawRoute(latlngs); renderSteps(); saveCache(true); updateNet(); renderStatus();
+    routeAlts = data.routes.map(r => ({
+      latlngs: r.geometry.coordinates.map(c => [c[1], c[0]]),
+      dist: r.distance, dur: r.duration, steps: (r.legs[0] && r.legs[0].steps) || []
+    }));
+    routeSel = pickRoute(routeAlts);
+    applyRoute();
   } catch (err) {
     if (token !== routeToken) return;
     routeFailed = true;
@@ -912,6 +1142,7 @@ function renderSteps(){
 function renderStatus(){
   const { list, trav, wait } = roles();
   const now = $("now"); now.classList.add("hidden"); now.classList.remove("off");
+  $("barWrap").classList.add("hidden");
   const me = allUsers()[uid];
 
   if (!me || me.lat == null) { $("headline").textContent = "Getting your location…"; $("sub").textContent = "Allow location access if your browser asks."; return; }
@@ -941,6 +1172,12 @@ function renderStatus(){
     $("headline").textContent = arrived ? `${trav.name} has arrived` : `${trav.name} is ${fmtDist(p.remaining)} away`;
     const seenAgo = trav.t && Date.now() - trav.t > 45000 ? ` · last seen ${ago(trav.t)}` : "";
     $("sub").textContent = arrived ? "" : `About ${fmtTime(p.eta)} ${modeWord[mode]}${seenAgo}`;
+  }
+
+  const total = p.covered + p.remaining;
+  if (total > 0) {
+    $("bar").style.width = Math.max(2, Math.min(100, (p.covered / total) * 100)) + "%";
+    $("barWrap").classList.remove("hidden");
   }
 
   if (role === "go" && !arrived) {
