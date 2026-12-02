@@ -1,0 +1,560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Meetup – live location for two</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+  :root{
+    --ink:#14212b; --paper:#f6f7f4; --mist:#e6ebe7; --sea:#1b7f79; --coral:#e5484d; --amber:#f2a900;
+    --line:#cfd8d2; --muted:#5b6b73;
+    font-family:"Familjen Grotesk",system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;background:var(--paper);color:var(--ink)}
+  button,input{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  .hidden{display:none!important}
+
+  /* ---------- join screen ---------- */
+  #join{min-height:100%;display:flex;align-items:center;justify-content:center;padding:24px}
+  .join-card{width:100%;max-width:420px}
+  .join-card h1{font-size:2.4rem;line-height:1.05;margin:0 0 8px;letter-spacing:-.02em}
+  .join-card p{color:var(--muted);margin:0 0 24px;font-size:1.05rem}
+  label{display:block;font-weight:600;margin:16px 0 6px}
+  input[type=text]{width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:10px;background:#fff;font-size:1.05rem}
+  input[type=text]:focus{border-color:var(--sea);outline:none}
+  .seg{display:grid;gap:0;border:2px solid var(--ink);border-radius:10px;overflow:hidden;background:#fff}
+  .seg.two{grid-template-columns:1fr 1fr}
+  .seg.three{grid-template-columns:1fr 1fr 1fr}
+  .seg button{border:0;background:transparent;padding:11px 8px;font-weight:600}
+  .seg button+button{border-left:2px solid var(--ink)}
+  .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 16px;border-radius:10px;border:2px solid var(--ink);background:#fff;font-weight:600}
+  .btn.primary{background:var(--sea);border-color:var(--sea);color:#fff}
+  .btn.small{padding:9px 12px;font-size:.92rem}
+  .btn[disabled]{opacity:.45;cursor:not-allowed}
+  .btn[aria-pressed=true]{background:var(--amber);border-color:var(--ink)}
+  .row{display:flex;gap:10px;margin-top:20px}
+  .row .btn{flex:1}
+  .or{color:var(--muted);text-align:center;margin:14px 0 0;font-size:.95rem}
+  .warn{background:#fff3cd;border:2px solid var(--amber);border-radius:10px;padding:12px 14px;margin-bottom:18px;font-size:.95rem}
+  .warn code{background:rgba(0,0,0,.07);padding:1px 5px;border-radius:4px}
+
+  /* ---------- map screen ---------- */
+  #app{position:fixed;inset:0}
+  #map{position:absolute;inset:0}
+  #map.placing{cursor:crosshair}
+  .panel{
+    position:absolute;left:0;right:0;bottom:0;z-index:1000;background:var(--paper);
+    border-radius:18px 18px 0 0;border-top:2px solid var(--ink);
+    padding:14px 16px calc(14px + env(safe-area-inset-bottom,0px));
+    max-width:640px;margin:0 auto;box-shadow:0 -6px 24px rgba(20,33,43,.18);
+    max-height:60vh;overflow:auto;
+  }
+  .headline{font-size:1.25rem;font-weight:700;letter-spacing:-.01em;margin:0 0 4px}
+  .sub{color:var(--muted);margin:0 0 12px;font-size:1rem}
+  .now{margin:0 0 12px;padding:10px 12px;background:var(--mist);border-radius:10px;font-weight:500}
+  .now small{display:block;color:var(--muted);font-weight:400;margin-top:2px}
+  .controls{display:grid;gap:10px}
+  .actions{display:flex;flex-wrap:wrap;gap:8px}
+  .topbar{
+    position:absolute;z-index:1000;top:calc(10px + env(safe-area-inset-top,0px));left:10px;right:10px;
+    display:flex;justify-content:space-between;gap:8px;pointer-events:none;max-width:640px;margin:0 auto;
+  }
+  .topbar>*{pointer-events:auto}
+  .chip{background:var(--paper);border:2px solid var(--ink);border-radius:999px;padding:7px 14px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--muted)}
+  .dot.live{background:var(--sea)}
+  details{margin-top:10px}
+  summary{cursor:pointer;font-weight:600}
+  ol.steps{margin:8px 0 0;padding-left:20px;color:var(--muted)}
+  ol.steps li{margin:4px 0}
+  .toast{position:absolute;z-index:1100;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top,0px));background:var(--ink);color:#fff;padding:9px 14px;border-radius:10px;font-weight:500;max-width:90%}
+
+  /* ---------- map pins ---------- */
+  .pin{width:34px;height:34px;border:3px solid #fff;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+  .pin.go{border-radius:50%}
+  .pin.wait{border-radius:9px}
+  .pin.me{background:var(--sea)}
+  .pin.them{background:var(--coral)}
+  .pin.meet{background:var(--amber);color:var(--ink);border-radius:4px;transform:rotate(45deg)}
+  .pin.meet span{transform:rotate(-45deg)}
+  .leaflet-tooltip{font-family:inherit;font-weight:600}
+  @media (prefers-reduced-motion:no-preference){ .panel{transition:max-height .2s} }
+</style>
+</head>
+<body>
+
+<!-- ================= JOIN SCREEN ================= -->
+<main id="join">
+  <div class="join-card">
+    <h1>Meet up without the "where are you?"</h1>
+    <p>Share your live location with one other person. One goes, one waits. Pick a spot and follow the route.</p>
+
+    <div id="configWarn" class="warn hidden">
+      Add your Firebase settings first: open <code>index.html</code>, find <code>FIREBASE_CONFIG</code> and paste your values.
+    </div>
+
+    <label for="name">Your name</label>
+    <input id="name" type="text" maxlength="20" autocomplete="off" placeholder="e.g. Ana">
+
+    <label>Your role</label>
+    <div class="seg two" id="joinRole">
+      <button type="button" data-role="go" aria-pressed="true">I'll go</button>
+      <button type="button" data-role="wait" aria-pressed="false">I'll wait</button>
+    </div>
+
+    <label for="code">Room code</label>
+    <input id="code" type="text" maxlength="5" autocapitalize="characters" autocomplete="off" placeholder="5 letters, from your friend">
+
+    <div class="row">
+      <button class="btn primary" id="createBtn" type="button">Create a room</button>
+      <button class="btn" id="joinBtn" type="button">Join</button>
+    </div>
+    <p class="or">Create a room, then send the invite link to the other person.</p>
+  </div>
+</main>
+
+<!-- ================= MAP SCREEN ================= -->
+<div id="app" class="hidden">
+  <div id="map"></div>
+
+  <div class="topbar">
+    <div class="chip"><span class="dot" id="gpsDot"></span><span id="roomLabel">Room</span></div>
+    <button class="btn small" id="leaveBtn" type="button">Leave</button>
+  </div>
+  <div class="toast hidden" id="toast" role="status"></div>
+
+  <section class="panel" aria-live="polite">
+    <p class="headline" id="headline">Getting your location…</p>
+    <p class="sub" id="sub"></p>
+    <div class="now hidden" id="now"></div>
+
+    <div class="controls">
+      <div class="seg two" id="roleSeg" aria-label="Your role">
+        <button type="button" data-role="go" aria-pressed="false">I'll go</button>
+        <button type="button" data-role="wait" aria-pressed="false">I'll wait</button>
+      </div>
+      <div class="seg three" id="modeSeg" aria-label="Travel mode">
+        <button type="button" data-mode="foot" aria-pressed="true">Walk</button>
+        <button type="button" data-mode="bike" aria-pressed="false">Bike</button>
+        <button type="button" data-mode="car" aria-pressed="false">Drive</button>
+      </div>
+      <div class="actions">
+        <button class="btn small" id="placeBtn" type="button" aria-pressed="false">Set meetup point</button>
+        <button class="btn small" id="clearBtn" type="button">Clear point</button>
+        <button class="btn small" id="fitBtn" type="button">Show both</button>
+        <button class="btn small primary" id="inviteBtn" type="button">Copy invite link</button>
+      </div>
+    </div>
+
+    <details id="stepsBox" class="hidden">
+      <summary>All directions</summary>
+      <ol class="steps" id="steps"></ol>
+    </details>
+  </section>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getDatabase, ref, set, remove, onValue } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+
+/* =====================================================================
+   1) PASTE YOUR FIREBASE SETTINGS HERE (see README.md, step 1)
+   ===================================================================== */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAOfmCXoKcBgqMgy6YQ5EMq_vVoX9vt5Mo",
+  authDomain: "meetup-761d8.firebaseapp.com",
+  databaseURL: "https://meetup-761d8-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "meetup-761d8",
+  appId: "1:453664451778:web:a86f926848380ff5c89f5b"
+};
+
+/* Free routing service for testing (OpenStreetMap Germany). No key needed.
+   Profiles: routed-foot, routed-bike, routed-car */
+const ROUTE_BASE = "https://routing.openstreetmap.de/";
+
+/* ===================================================================== */
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+
+const configured = !FIREBASE_CONFIG.databaseURL.includes("YOUR_PROJECT");
+if (!configured) $("configWarn").classList.remove("hidden");
+
+let db = null;
+if (configured) db = getDatabase(initializeApp(FIREBASE_CONFIG));
+
+/* ---------- state ---------- */
+let uid = store.get("mu_uid");
+if (!uid) { uid = "u" + Math.random().toString(36).slice(2, 10); store.set("mu_uid", uid); }
+
+let name = store.get("mu_name") || "";
+let role = store.get("mu_role") || "go";
+let room = null;
+let mode = "foot";
+let users = {};
+let meetup = null;
+let placing = false;
+let map, meetMarker, routeLine, fallbackLine;
+const markers = {};
+let lastRoute = { from: null, to: null, mode: null, time: 0 };
+let routeToken = 0;
+let routeInfo = null;
+let fitted = false;
+let myPos = null;
+let lastWrite = 0;
+let watchId = null;
+let wakeLock = null;
+
+/* ---------- join screen ---------- */
+$("name").value = name;
+setSeg($("joinRole"), "role", role);
+
+$("joinRole").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  role = b.dataset.role; store.set("mu_role", role);
+  setSeg($("joinRole"), "role", role);
+});
+
+function setSeg(seg, attr, value){
+  seg.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset[attr] === value)));
+}
+
+const urlRoom = (new URLSearchParams(location.search).get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+if (urlRoom) { $("code").value = urlRoom; $("createBtn").classList.remove("primary"); $("joinBtn").classList.add("primary"); }
+
+function newCode(){
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  let c = ""; for (let i = 0; i < 5; i++) c += chars[Math.floor(Math.random() * chars.length)];
+  return c;
+}
+
+function validate(){
+  if (!configured) { alert("Add your Firebase settings to index.html first."); return false; }
+  name = $("name").value.trim();
+  if (!name) { $("name").focus(); alert("Enter your name first."); return false; }
+  store.set("mu_name", name);
+  return true;
+}
+
+$("createBtn").addEventListener("click", () => { if (validate()) enter(newCode()); });
+$("joinBtn").addEventListener("click", () => {
+  if (!validate()) return;
+  const c = $("code").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (c.length < 4) { $("code").focus(); alert("Enter the room code you were given."); return; }
+  enter(c);
+});
+
+/* ---------- enter room ---------- */
+function enter(code){
+  room = code;
+  history.replaceState(null, "", "?room=" + code);
+  $("join").classList.add("hidden");
+  $("app").classList.remove("hidden");
+  $("roomLabel").textContent = "Room " + code;
+  setSeg($("roleSeg"), "role", role);
+  initMap();
+  subscribe();
+  startWatch();
+  keepAwake();
+}
+
+function initMap(){
+  if (map) return;
+  map = L.map("map", { zoomControl: false }).setView([14.6, 121.0], 12);
+  L.control.zoom({ position: "topright" }).addTo(map);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19, attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(map);
+  map.on("click", (e) => {
+    if (!placing) return;
+    set(ref(db, `rooms/${room}/meetup`), { lat: e.latlng.lat, lng: e.latlng.lng, by: name, t: Date.now() });
+    setPlacing(false);
+    toast("Meetup point set");
+  });
+}
+
+/* ---------- realtime database ---------- */
+function subscribe(){
+  onValue(ref(db, `rooms/${room}`), (snap) => {
+    const v = snap.val() || {};
+    users = v.users || {};
+    meetup = v.meetup || null;
+    mode = v.mode || "foot";
+    render();
+  });
+}
+
+function writeMe(){
+  if (!room || !myPos) return;
+  set(ref(db, `rooms/${room}/users/${uid}`), {
+    name, role, lat: myPos.lat, lng: myPos.lng, acc: Math.round(myPos.acc || 0), t: Date.now()
+  });
+  lastWrite = Date.now();
+}
+
+/* ---------- my location ---------- */
+function startWatch(){
+  if (!("geolocation" in navigator)) { $("headline").textContent = "This browser can't share location."; return; }
+  watchId = navigator.geolocation.watchPosition((p) => {
+    myPos = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy };
+    $("gpsDot").classList.add("live");
+    if (Date.now() - lastWrite > 3000) writeMe();
+    if (!fitted && !users[uid]) map.setView([myPos.lat, myPos.lng], 16);
+  }, (err) => {
+    $("gpsDot").classList.remove("live");
+    const msg = err.code === 1
+      ? "Location is blocked. Allow location for this site in your browser settings, then reload."
+      : "Can't get your location. Check that GPS is on.";
+    $("headline").textContent = msg;
+  }, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+}
+
+async function keepAwake(){
+  try { if ("wakeLock" in navigator) wakeLock = await navigator.wakeLock.request("screen"); } catch(e){}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && room) keepAwake(); });
+
+/* ---------- controls ---------- */
+$("roleSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  role = b.dataset.role; store.set("mu_role", role);
+  setSeg($("roleSeg"), "role", role);
+  writeMe();
+});
+$("modeSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  set(ref(db, `rooms/${room}/mode`), b.dataset.mode);
+});
+$("placeBtn").addEventListener("click", () => setPlacing(!placing));
+$("clearBtn").addEventListener("click", () => remove(ref(db, `rooms/${room}/meetup`)));
+$("fitBtn").addEventListener("click", fitAll);
+$("inviteBtn").addEventListener("click", async () => {
+  const link = location.origin + location.pathname + "?room=" + room;
+  try {
+    if (navigator.share) { await navigator.share({ title: "Meetup", text: "Join my meetup room", url: link }); return; }
+    await navigator.clipboard.writeText(link);
+    toast("Invite link copied");
+  } catch(e){ prompt("Copy this invite link:", link); }
+});
+$("leaveBtn").addEventListener("click", async () => {
+  if (watchId != null) navigator.geolocation.clearWatch(watchId);
+  try { await remove(ref(db, `rooms/${room}/users/${uid}`)); } catch(e){}
+  history.replaceState(null, "", location.pathname);
+  location.reload();
+});
+
+function setPlacing(on){
+  placing = on;
+  $("placeBtn").setAttribute("aria-pressed", String(on));
+  $("placeBtn").textContent = on ? "Tap the map…" : "Set meetup point";
+  $("map").classList.toggle("placing", on);
+}
+
+let toastTimer;
+function toast(msg){
+  const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), 2200);
+}
+
+function fitAll(){
+  const pts = [];
+  Object.values(users).forEach(u => { if (u.lat != null) pts.push([u.lat, u.lng]); });
+  if (meetup) pts.push([meetup.lat, meetup.lng]);
+  if (!pts.length) return;
+  if (pts.length === 1) map.setView(pts[0], 16);
+  else map.fitBounds(pts, { padding: [60, 60], maxZoom: 17 });
+}
+
+/* ---------- rendering ---------- */
+function pinIcon(u, isMe){
+  const initial = esc((u.name || "?").trim().charAt(0).toUpperCase());
+  return L.divIcon({
+    className: "",
+    html: `<div class="pin ${u.role === "wait" ? "wait" : "go"} ${isMe ? "me" : "them"}">${initial}</div>`,
+    iconSize: [34, 34], iconAnchor: [17, 17]
+  });
+}
+
+function render(){
+  setSeg($("modeSeg"), "mode", mode);
+
+  // person markers
+  const seen = new Set();
+  for (const [id, u] of Object.entries(users)) {
+    if (u.lat == null) continue;
+    seen.add(id);
+    const isMe = id === uid;
+    const label = `${esc(u.name || "?")} · ${u.role === "wait" ? "waiting" : "on the way"}`;
+    if (!markers[id]) {
+      markers[id] = L.marker([u.lat, u.lng], { icon: pinIcon(u, isMe), zIndexOffset: isMe ? 1000 : 500 })
+        .addTo(map).bindTooltip(label, { direction: "top", offset: [0, -16] });
+    } else {
+      markers[id].setLatLng([u.lat, u.lng]).setIcon(pinIcon(u, isMe)).setTooltipContent(label);
+    }
+  }
+  for (const id of Object.keys(markers)) {
+    if (!seen.has(id)) { map.removeLayer(markers[id]); delete markers[id]; }
+  }
+
+  // meetup marker
+  if (meetup) {
+    const icon = L.divIcon({ className: "", html: `<div class="pin meet"><span>★</span></div>`, iconSize: [34, 34], iconAnchor: [17, 17] });
+    if (!meetMarker) meetMarker = L.marker([meetup.lat, meetup.lng], { icon }).addTo(map).bindTooltip("Meetup point", { direction: "top", offset: [0, -16] });
+    else meetMarker.setLatLng([meetup.lat, meetup.lng]);
+  } else if (meetMarker) { map.removeLayer(meetMarker); meetMarker = null; }
+
+  // first time we see everyone, zoom to fit
+  const located = Object.values(users).filter(u => u.lat != null).length;
+  if (!fitted && located >= 2) { fitAll(); fitted = true; }
+
+  updateRoute();
+  renderStatus();
+}
+
+/* ---------- routing ---------- */
+function roles(){
+  const list = Object.entries(users).filter(([, u]) => u.lat != null).map(([id, u]) => ({ id, ...u }));
+  return { trav: list.find(u => u.role === "go"), wait: list.find(u => u.role === "wait") };
+}
+
+function target(){
+  const { wait } = roles();
+  if (meetup) return { lat: meetup.lat, lng: meetup.lng, kind: "meetup" };
+  if (wait) return { lat: wait.lat, lng: wait.lng, kind: "person", who: wait };
+  return null;
+}
+
+function haversine(a, b){
+  const R = 6371000, rad = Math.PI / 180;
+  const dLat = (b.lat - a.lat) * rad, dLng = (b.lng - a.lng) * rad;
+  const s = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+
+function clearRoute(){
+  if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+  if (fallbackLine) { map.removeLayer(fallbackLine); fallbackLine = null; }
+  routeInfo = null; lastRoute = { from: null, to: null, mode: null, time: 0 };
+}
+
+async function updateRoute(){
+  const { trav } = roles();
+  const to = target();
+  if (!trav || !to) { clearRoute(); return; }
+
+  const from = { lat: trav.lat, lng: trav.lng };
+  const moved = !lastRoute.from || haversine(from, lastRoute.from) > 20;
+  const targetMoved = !lastRoute.to || haversine(to, lastRoute.to) > 5;
+  const modeChanged = lastRoute.mode !== mode;
+  if (!(moved || targetMoved || modeChanged)) return;
+  if (!modeChanged && !targetMoved && Date.now() - lastRoute.time < 4000) return;
+
+  lastRoute = { from, to: { lat: to.lat, lng: to.lng }, mode, time: Date.now() };
+  const token = ++routeToken;
+  const url = `${ROUTE_BASE}routed-${mode}/route/v1/driving/${from.lng},${from.lat};${to.lng},${to.lat}?overview=full&geometries=geojson&steps=true`;
+
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error("route " + res.status);
+    const data = await res.json();
+    if (token !== routeToken) return;
+    if (!data.routes || !data.routes.length) throw new Error("no route");
+    const r = data.routes[0];
+    const latlngs = r.geometry.coordinates.map(c => [c[1], c[0]]);
+    if (fallbackLine) { map.removeLayer(fallbackLine); fallbackLine = null; }
+    if (routeLine) routeLine.setLatLngs(latlngs);
+    else routeLine = L.polyline(latlngs, { color: "#1b7f79", weight: 6, opacity: .9 }).addTo(map);
+    routeInfo = { dist: r.distance, dur: r.duration, steps: (r.legs[0] && r.legs[0].steps) || [], approx: false };
+  } catch (err) {
+    if (token !== routeToken) return;
+    if (routeLine) { map.removeLayer(routeLine); routeLine = null; }
+    const pts = [[from.lat, from.lng], [to.lat, to.lng]];
+    if (fallbackLine) fallbackLine.setLatLngs(pts);
+    else fallbackLine = L.polyline(pts, { color: "#e5484d", weight: 4, dashArray: "8 10" }).addTo(map);
+    routeInfo = { dist: haversine(from, to), dur: null, steps: [], approx: true };
+  }
+  renderStatus();
+}
+
+/* ---------- status text ---------- */
+function fmtDist(m){ return m < 1000 ? Math.round(m / 10) * 10 + " m" : (m / 1000).toFixed(1) + " km"; }
+function fmtTime(s){
+  const m = Math.max(1, Math.round(s / 60));
+  if (m < 60) return m + " min";
+  return Math.floor(m / 60) + " h " + (m % 60) + " min";
+}
+const modeWord = { foot: "on foot", bike: "by bike", car: "by car" };
+
+function stepText(s){
+  const m = s.maneuver || {};
+  const mod = m.modifier || "";
+  const road = s.name ? ` onto ${s.name}` : "";
+  const dirs = ["north","northeast","east","southeast","south","southwest","west","northwest"];
+  switch (m.type) {
+    case "depart": return `Head ${dirs[Math.round((m.bearing_after || 0) / 45) % 8]}${s.name ? " on " + s.name : ""}`;
+    case "arrive": return "Arrive at your destination";
+    case "roundabout": case "rotary": return `Enter the roundabout${road}`;
+    case "fork": return `Keep ${mod || "straight"}${road}`;
+    default:
+      if (!mod || mod === "straight") return `Continue straight${road}`;
+      if (mod === "uturn") return "Make a U-turn";
+      return `Turn ${mod}${road}`;
+  }
+}
+
+function renderStatus(){
+  const { trav, wait } = roles();
+  const total = Object.keys(users).length;
+  const me = users[uid];
+  const nowEl = $("now"), stepsBox = $("stepsBox");
+  nowEl.classList.add("hidden"); stepsBox.classList.add("hidden");
+
+  if (!me || me.lat == null) { $("headline").textContent = "Getting your location…"; $("sub").textContent = "Allow location access if your browser asks."; return; }
+
+  if (total < 2) {
+    $("headline").textContent = "Waiting for the other person";
+    $("sub").textContent = "Tap “Copy invite link” and send it to them.";
+    return;
+  }
+  if (!trav) { $("headline").textContent = "Nobody is going yet"; $("sub").textContent = "One of you needs to pick “I'll go”."; return; }
+  if (!wait && !meetup) { $("headline").textContent = "Nobody is waiting yet"; $("sub").textContent = "Pick “I'll wait”, or set a meetup point on the map."; return; }
+
+  const to = target();
+  const dest = meetup ? "the meetup point" : (wait.id === uid ? "you" : wait.name);
+  const who = trav.id === uid ? "You are" : `${trav.name} is`;
+  const info = routeInfo;
+
+  if (!info) { $("headline").textContent = "Finding the route…"; $("sub").textContent = ""; return; }
+
+  const dist = fmtDist(info.dist);
+  $("headline").textContent = info.dist < 30 ? (trav.id === uid ? "You've arrived" : `${trav.name} has arrived`) : `${who} ${dist} from ${dest}`;
+  $("sub").textContent = info.approx
+    ? "Showing a straight line because the route service didn't answer."
+    : `About ${fmtTime(info.dur)} ${modeWord[mode]}${meetup ? "" : ", heading to " + (wait.id === uid ? "your live location" : wait.name + "'s live location")}.`;
+
+  if (!info.approx && info.steps.length) {
+    const s0 = info.steps[0], s1 = info.steps[1];
+    nowEl.innerHTML = `${esc(stepText(s0))} for ${fmtDist(s0.distance)}` +
+      (s1 ? `<small>Then: ${esc(stepText(s1))}</small>` : "");
+    nowEl.classList.remove("hidden");
+    $("steps").innerHTML = info.steps.map(s => `<li>${esc(stepText(s))} (${fmtDist(s.distance)})</li>`).join("");
+    stepsBox.classList.remove("hidden");
+  }
+}
+
+setInterval(() => { if (room && myPos && Date.now() - lastWrite > 15000) writeMe(); }, 5000);
+</script>
+</body>
+</html>
